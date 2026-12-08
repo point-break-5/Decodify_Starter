@@ -1,5 +1,7 @@
 import { SAVE_KEY } from '@/config/game';
 
+const SKIN_KEY = 'decodify.skin';
+
 /** Minimal storage interface so the save system is testable in Node. */
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -109,6 +111,23 @@ export class SaveManager {
       }
     }
     if (changed) this.persist();
+  }
+
+  /** Hero colour, kept apart from progress so a reset leaves it alone. */
+  get skin(): number {
+    try {
+      return Number(localStorage.getItem(SKIN_KEY)) || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  set skin(index: number) {
+    try {
+      localStorage.setItem(SKIN_KEY, String(index));
+    } catch {
+      // Private browsing: the colour lasts until the page closes.
+    }
   }
 
   bestFor(levelId: string): BestEntry | undefined {

@@ -7,10 +7,11 @@ import { configureScreenCamera, shake } from '@/core/rendering';
 import { paintLevelArt, type LevelMotif } from '@/core/scenery';
 import { TEX } from '@/core/textures';
 import { coinTotal } from '@/data/legend';
-import { WORLDS } from '@/levels/worlds';
+import { directLevel } from '@/ai/director';
+import { WORLDS, registerLevel } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
-import { UI, boxTexture, chamfer, footer, label, onPress, poster, sign } from '@/ui/kit';
+import { UI, bindMute, boxTexture, chamfer, footer, label, onPress, poster, sign } from '@/ui/kit';
 import type { LevelDef, ThemeName } from '@/types';
 
 interface Card {
@@ -33,6 +34,8 @@ const HINT = 'Beat a level to unlock the next one';
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
   private selected = 0;
+  private designing = false;
+  private request = 0;
   private message!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -48,6 +51,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add.image(GAME.WIDTH / 2, 110, boxTexture(this, 430, 34, 'navy', 9));
     this.message = label(this, GAME.WIDTH / 2, 109, HINT, 17);
     this.createBackButton();
+    this.createAiButton();
 
     // Extra rows shrink to fit, so adding levels never runs off the screen.
     const levels = WORLDS.flatMap((world) => world.levels);
@@ -65,6 +69,7 @@ export class LevelSelectScene extends Phaser.Scene {
       ['A / D', 'Select'],
       ['ENTER', 'Play'],
       ['1-9', 'Quick play'],
+      ['G', 'AI level'],
       ['U', 'Unlock all'],
       ['ESC', 'Back'],
     ]);
@@ -82,6 +87,8 @@ export class LevelSelectScene extends Phaser.Scene {
       this.scene.restart();
     });
     onPress(this, ['ESC'], () => this.scene.start(SCENES.TITLE));
+    onPress(this, ['G'], () => this.startAiLevel());
+    bindMute(this);
     this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
       const match = /^(?:Digit|Numpad)([1-9])$/.exec(event.code);
       if (!match || event.repeat) return;
@@ -101,6 +108,29 @@ export class LevelSelectScene extends Phaser.Scene {
     box
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.scene.start(SCENES.TITLE));
+  }
+
+  private createAiButton(): void {
+    this.request += 1;
+    this.designing = false;
+    const box = this.add.image(GAME.WIDTH - 88, 42, boxTexture(this, 144, 46, 'gold', 12));
+    poster(this, box.x, 40, 'AI LEVEL', 21, UI.cream, UI.bark);
+    box.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.startAiLevel());
+  }
+
+  /** The menu stays usable while the level is designed; leaving cancels it. */
+  private startAiLevel(): void {
+    if (this.designing) return;
+    this.designing = true;
+    this.message.setText('Bit is designing a level for you...');
+    const request = ++this.request;
+    void directLevel().then(({ level, byAi }) => {
+      if (request !== this.request || !this.scene.isActive()) return;
+      level.hint = `${byAi ? 'Designed live by AI' : 'AI offline, built-in director'}. ${level.hint}`;
+      registerLevel(level);
+      gameState.startRun(level.id);
+      this.scene.start(SCENES.GAME, { levelId: level.id });
+    });
   }
 
   private createCard(
@@ -185,7 +215,7 @@ export class LevelSelectScene extends Phaser.Scene {
       card.frame.setTexture(boxTexture(this, CARD.width + 8, CARD.height + 8, style, 18));
       card.badge.setTexture(boxTexture(this, 70, 28, style, 8));
     });
-    this.message.setText(HINT);
+    if (!this.designing) this.message.setText(HINT);
   }
 
   private startSelected(): void {

@@ -235,6 +235,16 @@ export function footer(scene: Phaser.Scene, hints: [key: string, action: string]
   });
 }
 
+/** Play a cue if it loaded. A missing sound never stops the game. */
+export function playCue(scene: Phaser.Scene, key: string, volume = 0.4, rate = 1): void {
+  if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume, rate });
+}
+
+/** M mutes or restores all sound. */
+export function bindMute(scene: Phaser.Scene): void {
+  onPress(scene, ['M'], () => scene.sound.setMute(!scene.sound.mute));
+}
+
 /**
  * Run `handler` once per physical press of any listed key. Auto-repeat is
  * ignored, so holding a key cannot skip screens or confirm a prompt by itself.

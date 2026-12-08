@@ -400,6 +400,21 @@ test('springs launch fully without jump held', async ({ page }) => {
     .toBeLessThan(300);
 });
 
+test('the AI level starts from the built-in director when AI is offline', async ({ page }) => {
+  await page.route('**/api/v1/**', (route) => route.abort());
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+  await page.keyboard.press('g');
+  await expect.poll(() => activeScenes(page), { timeout: 12_000 }).toContain('Hud');
+
+  await page.evaluate(() => {
+    const game = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    game.player.body.reset(game.level.goal!.x, game.level.goal!.y - 30);
+  });
+  await expect.poll(() => activeScenes(page)).toContain('Result');
+});
+
 test('movement keys drive the menus', async ({ page }) => {
   await bootToTitle(page);
   await page.keyboard.press('Space');

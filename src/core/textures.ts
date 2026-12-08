@@ -250,6 +250,60 @@ function drawWalker(ctx: Ctx): void {
   frame(32, 2, -1);
 }
 
+/** Suit colours for the hero. The first is the default. */
+export const HERO_SKINS = [
+  {
+    name: 'Cobalt',
+    suit: '#2f5be0',
+    light: '#5b8bff',
+    scarf: '#ffc21f',
+    tail: '#e69a00',
+    boot: '#ffc21f',
+  },
+  {
+    name: 'Violet',
+    suit: '#7a35c9',
+    light: '#a463ee',
+    scarf: '#4fe3c1',
+    tail: '#22b394',
+    boot: '#4fe3c1',
+  },
+  {
+    name: 'Ruby',
+    suit: '#c22746',
+    light: '#ee5470',
+    scarf: '#fff3d6',
+    tail: '#d9c69c',
+    boot: '#3a4656',
+  },
+  {
+    name: 'Workshop',
+    suit: '#1f9a8c',
+    light: '#2fc2ae',
+    scarf: '#ff7a1f',
+    tail: '#e85f0c',
+    boot: '#ff9a2e',
+  },
+] as const;
+
+let skin: (typeof HERO_SKINS)[number] = HERO_SKINS[0];
+
+/** Repaint both hero sheets in place, so every sprite using them follows. */
+export function setHeroSkin(scene: Phaser.Scene, index: number): void {
+  skin = HERO_SKINS[index] ?? HERO_SKINS[0];
+  const width = HERO_FRAME_SIZE * HERO_FRAME_COUNT;
+  for (const [key, line, scale] of [
+    [TEX.hero, 1.8, GAME.ART_SCALE],
+    [TEX.heroLarge, 0.9, 12],
+  ] as const) {
+    const texture = scene.textures.get(key) as Phaser.Textures.CanvasTexture;
+    const ctx = texture.getContext();
+    ctx.clearRect(0, 0, width + 1, HERO_FRAME_SIZE);
+    inked(width, HERO_FRAME_SIZE, drawHero, line, scale)(ctx);
+    texture.refresh();
+  }
+}
+
 function drawHero(ctx: Ctx): void {
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
@@ -301,7 +355,7 @@ function drawHero(ctx: Ctx): void {
       [offA, footA],
       [offB, footB],
     ]) {
-      ctx.fillStyle = '#ff9a2e';
+      ctx.fillStyle = skin.boot;
       rounded(ctx, ox + 16 + off, foot, 7, 4, 2);
       ctx.fill();
       ctx.fillStyle = '#3a4656';
@@ -309,8 +363,8 @@ function drawHero(ctx: Ctx): void {
     }
 
     // overalls and tool belt
-    fill('#1f9a8c', 10, 17, 13, 9.5, 3.5);
-    fill('#2fc2ae', 10.5, 17, 7, 6, 2.5);
+    fill(skin.suit, 10, 17, 13, 9.5, 3.5);
+    fill(skin.light, 10.5, 17, 7, 6, 2.5);
     fill('#b9631f', 10, 22.4, 13, 2.2, 0.8);
     fill('#ffc21f', 15.4, 22, 2.6, 3, 0.8);
 
@@ -322,13 +376,13 @@ function drawHero(ctx: Ctx): void {
     fill('#3a4656', 22.6, 21.4, 4, 3.4, 1.7);
 
     // scarf, tail streaming behind
-    fill('#ff7a1f', 9.5, 15.6, 14, 3.4, 1.6);
-    fill('#e85f0c', 4.6, hurt || index === 6 ? 13.6 : 16.2, 6, 2.6, 1.2);
+    fill(skin.scarf, 9.5, 15.6, 14, 3.4, 1.6);
+    fill(skin.tail, 4.6, hurt || index === 6 ? 13.6 : 16.2, 6, 2.6, 1.2);
 
     // helmet with an orange crest
     fill('#f7efe0', 7.4, 3, 18, 13.6, 6);
     fill('#d8cdbb', 8.4, 13.4, 16, 3.2, 1.6);
-    fill('#ff8f2a', 9, 2.6, 13.6, 4.4, 2.2);
+    fill(skin.light, 9, 2.6, 13.6, 4.4, 2.2);
 
     // goggles pushed up on the brow
     for (const x of [14.8, 20.6]) {

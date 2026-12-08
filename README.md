@@ -12,8 +12,12 @@ The game has four levels, three lives, coins, enemies, springs, moving platforms
 - **Drone behavior.** The drone patrols before the alarm, chases when it sees the player, and searches near the last known location. It follows authored waypoints and reroutes when a phase or laser blocks its path.
 - **Phase switches.** The matching platforms become solid until you step on the other pad. Each platform shows its letter and stays outlined when inactive. A HUD message, particles, and a two-note cue confirm the change. There are no additional keybindings.
 - **Look and feel.** A low-poly meadow world drawn entirely in code, shared by the menus, level cards, and backdrops, with a toolkit robot as the hero. Distant scenery fades into the sky so the ground stays easy to read. Springs always launch fully, and restarting a level rolls back its coins and score. Screen shake and flashes respect the reduced-motion setting.
+- **AI level director (bonus track).** Press **G** on Level Select. The model reads how your last run went, then picks the rooms, theme, name, and dialogue for a new level. The game assembles it only from hand-built rooms, so a bad reply cannot make a broken level. AI also writes the Keeper's lines in 1-2 and Bit's coaching tip on the result screen.
+- **Offline AI behaviour.** Every reply is validated and limited to 9 seconds. If the model is slow, wrong, or offline, a built-in director makes the level, and the authored lines and tips stay. Nothing waits on the network during play.
+- **AI setup.** Locally, follow [docs/AI.md](docs/AI.md). On Vercel, set `AI_API_KEY` (Groq by default, or any OpenAI-compatible provider with `AI_BASE_URL` and `AI_MODEL`). The key stays in the function under `api/` and never reaches the browser.
+- **Hero colours and sound.** Press **C** on the title screen or click the hero to change suit colour. Coins collected in a quick streak rise in pitch. **M** mutes.
 - **Offline play.** All four levels work without an AI server, API key, or network access once the game is served locally.
-- **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The added levels, phase visuals, drone, and synthesized jump, switch, and alarm cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
+- **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The added levels, phase visuals, drone, and synthesized jump, coin, stomp, hurt, win, switch, and alarm cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
 - **Fonts.** Fredoka and Nunito ship under the SIL Open Font License 1.1. [Fredoka license](public/fonts/fredoka-OFL.txt) · [Nunito license](public/fonts/nunito-OFL.txt)
 
 Play from 1-1 to unlock each stage in order, or press **U** on Level Select and use **3** or **4** to open the new stages directly.
@@ -43,6 +47,9 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Menus | `W` / `S` or Up / Down, then `Enter` |
 | Pause (automatic when the window loses focus) | `Esc` or `P` |
 | Restart level | `R` |
+| AI level (Level Select) | `G` |
+| Hero colour (title screen) | `C` |
+| Mute | `M` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |

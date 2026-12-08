@@ -4,14 +4,14 @@ import { loadTuningOverrides } from '@/config/physics';
 import { registerAnimations } from '@/core/animations';
 import { createMenuBackdrop } from '@/core/background';
 import { makeCanvas } from '@/core/canvasTexture';
-import { TEX, createGameTextures } from '@/core/textures';
+import { HERO_SKINS, TEX, createGameTextures, setHeroSkin } from '@/core/textures';
 import { configureScreenCamera, prefersReducedMotion } from '@/core/rendering';
 import { toolbox } from '@/core/scenery';
 import { WORLDS } from '@/levels/worlds';
 import { PLAYER_SPEC, PORTRAIT_TEXTURE } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
-import { UI, boxTexture, footer, label, onPress, poster, sign, sticker } from '@/ui/kit';
+import { UI, bindMute, boxTexture, footer, label, onPress, poster, sign, sticker } from '@/ui/kit';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -29,6 +29,7 @@ export class BootScene extends Phaser.Scene {
     // Stop the page scrolling while still letting every scene see the keys.
     this.input.keyboard?.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
     createGameTextures(this);
+    setHeroSkin(this, save.skin);
     this.scene.start(SCENES.PRELOAD);
   }
 }
@@ -59,6 +60,7 @@ export class PreloadScene extends Phaser.Scene {
     this.load.audio('phase-A', 'audio/phase-a.wav');
     this.load.audio('phase-B', 'audio/phase-b.wav');
     this.load.audio('drone-alarm', 'audio/drone-alarm.wav');
+    for (const cue of ['coin', 'stomp', 'hurt', 'win']) this.load.audio(cue, `audio/${cue}.wav`);
 
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
@@ -140,12 +142,14 @@ export class TitleScene extends Phaser.Scene {
       ['SPACE', 'Jump'],
       ['R', 'Restart'],
       ['ESC', 'Pause'],
-      ['~', 'Tuning'],
+      ['C', 'Hero colour'],
+      ['M', 'Mute'],
     ]);
 
     onPress(this, ['ENTER', 'SPACE', 'Z', 'W', 'UP'], () => this.play());
     onPress(this, ['R'], () => this.resetProgress());
-    this.input.once('pointerdown', () => this.play());
+    onPress(this, ['C'], () => this.nextSkin());
+    bindMute(this);
   }
 
   /** The hero on the rocks with a toolbox, and coins drifting around them. */
@@ -155,7 +159,9 @@ export class TitleScene extends Phaser.Scene {
     const hero = this.add
       .sprite(678, 408, PORTRAIT_TEXTURE, PLAYER_SPEC.anims.idle[0])
       .setOrigin(0.5, 30 / 32)
-      .setScale(8);
+      .setScale(8)
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.nextSkin());
     const coins = [
       [484, 330, 1.5],
       [800, 250, 1.4],
@@ -200,6 +206,11 @@ export class TitleScene extends Phaser.Scene {
         }
       }
     }
+  }
+
+  private nextSkin(): void {
+    save.skin = (save.skin + 1) % HERO_SKINS.length;
+    setHeroSkin(this, save.skin);
   }
 
   private play(): void {

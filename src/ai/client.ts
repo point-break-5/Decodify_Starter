@@ -3,8 +3,8 @@
  *
  * The default target is FreeLLMAPI (https://freellmapi.co) at
  * `http://localhost:3001/v1`, or any OpenAI-compatible endpoint set via
- * `.env.local`. Nothing imports this module by default, so the starter stays
- * fully offline unless you wire it in.
+ * `.env.local`. Deployed builds use the function in `api/`, which holds the key.
+ * `director.ts` is the only caller and always has an offline fallback.
  *
  * Rules for the optional AI track (see docs/AI.md):
  *   1. read the endpoint and key from env, never hardcode them;
@@ -12,7 +12,12 @@
  *   3. never await a model call inside the game loop.
  */
 
-const DEFAULT_BASE_URL = '/llm/v1';
+/**
+ * Deployed builds call our own function. On a local machine there is no default,
+ * so the game makes no requests until VITE_AI_BASE_URL is set in `.env.local`.
+ */
+const isLocal = /^(localhost|127\.|\[::1\]|$)/.test(globalThis.location?.hostname ?? '');
+const DEFAULT_BASE_URL = isLocal ? '' : '/api/v1';
 const DEFAULT_MODEL = 'auto';
 const REQUEST_TIMEOUT_MS = 25_000;
 
@@ -56,6 +61,7 @@ export function aiConfig(): AiConfig {
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
   const { baseUrl, apiKey, model } = aiConfig();
+  if (!baseUrl) return null;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 

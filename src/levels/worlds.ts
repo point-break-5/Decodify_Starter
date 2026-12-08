@@ -57,7 +57,8 @@ export function getLevel(id: string): LevelDef | undefined {
 }
 
 export function nextLevel(id: string): LevelDef | undefined {
-  const levels = allLevels();
+  // Runtime levels are side trips, not part of the campaign.
+  const levels = WORLDS.flatMap((world) => world.levels);
   const index = levels.findIndex((level) => level.id === id);
   return index >= 0 ? levels[index + 1] : undefined;
 }

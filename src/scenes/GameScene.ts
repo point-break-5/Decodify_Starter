@@ -23,7 +23,8 @@ import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
-import { UI, onPress, poster } from '@/ui/kit';
+import { UI, onPress, poster, bindMute, playCue } from '@/ui/kit';
+import { AI_LEVEL_ID, directDialogue } from '@/ai/director';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
@@ -79,6 +80,8 @@ export class GameScene extends Phaser.Scene {
   private dying = false;
   /** One-way platforms are ignored until this time (Down or S). */
   private dropUntil = 0;
+  private streak = 0;
+  private lastCoinAt = -1000;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -99,6 +102,8 @@ export class GameScene extends Phaser.Scene {
     this.finished = false;
     this.dying = false;
     this.dropUntil = 0;
+    this.streak = 0;
+    this.lastCoinAt = -1000;
     this.checkpoint = data.checkpoint;
     this.phase = this.checkpoint?.phase ?? 'A';
     this.platformPrev.clear();
@@ -162,6 +167,8 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+    bindMute(this);
+    this.refreshDialogue();
 
     // Losing focus drops held keys, so pause rather than leave the hero exposed.
     const pauseOnBlur = () => this.pauseGame();
@@ -338,6 +345,11 @@ export class GameScene extends Phaser.Scene {
     if (typeof index === 'number') this.collectedCoins.add(index);
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
+    // Coins taken in quick succession climb the scale.
+    this.streak = this.time.now - this.lastCoinAt < 900 ? Math.min(this.streak + 1, 8) : 0;
+    this.lastCoinAt = this.time.now;
+    playCue(this, 'coin', 0.3, 1 + this.streak * 0.07);
+    if (this.streak >= 2) this.floatText(coin.x, coin.y - 14, `x${this.streak + 1}`);
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -353,6 +365,7 @@ export class GameScene extends Phaser.Scene {
       this.burst(enemy.x, enemy.y, 0xff5d73, 8);
       this.floatText(enemy.x, enemy.y - 14, `+${enemy.points}`);
       shake(this, 70, 0.0035);
+      playCue(this, 'stomp', 0.5);
       return;
     }
 
@@ -362,6 +375,7 @@ export class GameScene extends Phaser.Scene {
   private hurtPlayer(fromX: number): boolean {
     if (this.finished || this.dying || !this.player.hurt(fromX, this.time.now)) return false;
     this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
+    playCue(this, 'hurt');
     if (!gameState.loseLife()) this.startDeath(false);
     return true;
   }
@@ -385,11 +399,22 @@ export class GameScene extends Phaser.Scene {
   private startDeath(alive: boolean): void {
     this.dying = true;
     this.player.kill();
+    playCue(this, 'hurt');
     shake(this, 140, 0.009);
 
     this.time.delayedCall(780, () => {
       if (alive) this.scene.restart({ levelId: this.levelDef.id, checkpoint: this.checkpoint });
       else this.finishRun('gameover');
+    });
+  }
+
+  /** Ask for new lines in the background. The authored ones stay if it fails. */
+  private refreshDialogue(): void {
+    if (this.levelDef.id === AI_LEVEL_ID) return;
+    const npc = this.groups.npcs.getChildren()[0] as Npc | undefined;
+    if (!npc) return;
+    void directDialogue(npc.npcName, this.levelDef.name).then((lines) => {
+      if (lines && npc.active) npc.setLines(lines);
     });
   }
 
@@ -400,10 +425,14 @@ export class GameScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
 
-    save.recordBest(this.levelDef.id, {
-      coins: gameState.levelCoins,
-      score: gameState.levelScore,
-    });
+    playCue(this, 'win');
+    // Every AI level is different, so a best score would mean nothing.
+    if (this.levelDef.id !== AI_LEVEL_ID) {
+      save.recordBest(this.levelDef.id, {
+        coins: gameState.levelCoins,
+        score: gameState.levelScore,
+      });
+    }
 
     const next = nextLevel(this.levelDef.id);
     if (next) save.unlock(next.id);
