@@ -11,7 +11,18 @@ import { directLevel } from '@/ai/director';
 import { WORLDS, registerLevel } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
-import { UI, bindMute, boxTexture, chamfer, footer, label, onPress, poster, sign } from '@/ui/kit';
+import {
+  UI,
+  bindMute,
+  boxTexture,
+  chamfer,
+  footer,
+  hoverZoom,
+  label,
+  onPress,
+  poster,
+  sign,
+} from '@/ui/kit';
 import type { LevelDef, ThemeName } from '@/types';
 
 interface Card {
@@ -101,21 +112,24 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createBackButton(): void {
-    const arrow = this.add.graphics({ x: 48, y: 41 }).fillStyle(0xfff3d6);
+    const box = this.add.image(0, 0, boxTexture(this, 64, 44, 'navy', 12));
+    const arrow = this.add.graphics({ x: 0, y: -1 }).fillStyle(0xfff3d6);
     arrow.fillTriangle(-15, 0, 0, -12, 0, 12).fillRect(-1, -4, 15, 8);
-    const box = this.add.image(48, 42, boxTexture(this, 64, 44, 'navy', 12));
-    this.children.moveAbove(arrow, box);
+    const button = this.add.container(48, 42, [box, arrow]);
     box
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.scene.start(SCENES.TITLE));
+    hoverZoom(box, button, 1.1);
   }
 
   private createAiButton(): void {
     this.request += 1;
     this.designing = false;
-    const box = this.add.image(GAME.WIDTH - 88, 42, boxTexture(this, 144, 46, 'gold', 12));
-    poster(this, box.x, 40, 'AI LEVEL', 21, UI.cream, UI.bark);
+    const box = this.add.image(0, 0, boxTexture(this, 144, 46, 'gold', 12));
+    const text = poster(this, 0, -2, 'AI LEVEL', 21, UI.cream, UI.bark);
+    const button = this.add.container(GAME.WIDTH - 88, 42, [box, text]);
     box.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.startAiLevel());
+    hoverZoom(box, button, 1.07);
   }
 
   /** The menu stays usable while the level is designed; leaving cancels it. */
@@ -176,9 +190,14 @@ export class LevelSelectScene extends Phaser.Scene {
     }
     container.setScale(scale).setSize(CARD.width, CARD.height);
     container.setInteractive({ useHandCursor: true });
+    hoverZoom(container, container, 1.04);
 
     const index = this.cards.length;
-    container.on('pointerover', () => this.select(index));
+    container.on('pointerover', () => {
+      // A grown card must sit above its neighbours, not under them.
+      this.children.bringToTop(container);
+      this.select(index);
+    });
     container.on('pointerdown', () => {
       this.select(index);
       this.startSelected();

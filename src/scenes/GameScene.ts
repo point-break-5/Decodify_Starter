@@ -23,7 +23,7 @@ import { gameState } from '@/systems/GameState';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
-import { UI, onPress, poster, bindMute, playCue } from '@/ui/kit';
+import { UI, onPress, poster, bindMute, hoverZoom, playCue } from '@/ui/kit';
 import { enterLevel, isStuck, missionText, type Power } from '@/ai/companion';
 import { AI_LEVEL_ID } from '@/ai/director';
 import { Companion } from '@/entities/Companion';
@@ -447,6 +447,10 @@ export class GameScene extends Phaser.Scene {
   private setupBit(): void {
     this.bit = new Companion(this, this.player);
     this.bit.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.callBit());
+    hoverZoom(this.bit, this.bit, 1.15);
+    // Bit drifts under a still cursor, so test hover every frame, not only on
+    // mouse moves. Bit is the only clickable thing here, so this is cheap.
+    this.input.setPollAlways();
     this.aura = this.add
       .circle(this.player.x, this.player.y, 24, 0x6fe9ff, 0.18)
       .setStrokeStyle(2, 0xbff6ff)

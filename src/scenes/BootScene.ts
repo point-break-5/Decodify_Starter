@@ -11,7 +11,18 @@ import { WORLDS } from '@/levels/worlds';
 import { PLAYER_SPEC, PORTRAIT_TEXTURE } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
-import { UI, bindMute, boxTexture, footer, label, onPress, poster, sign, sticker } from '@/ui/kit';
+import {
+  UI,
+  bindMute,
+  boxTexture,
+  footer,
+  hoverZoom,
+  label,
+  onPress,
+  poster,
+  sign,
+  sticker,
+} from '@/ui/kit';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -157,11 +168,14 @@ export class TitleScene extends Phaser.Scene {
     makeCanvas(this, 'title-toolbox', 80, 70, (ctx) => toolbox(ctx, 38, 68, 1.1));
     this.add.image(548, 462, 'title-toolbox').setOrigin(0.5, 1).setScale(1.2);
     const hero = this.add
-      .sprite(678, 408, PORTRAIT_TEXTURE, PLAYER_SPEC.anims.idle[0])
+      .sprite(0, 0, PORTRAIT_TEXTURE, PLAYER_SPEC.anims.idle[0])
       .setOrigin(0.5, 30 / 32)
       .setScale(8)
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.nextSkin());
+    // The hero breathes by tweening its own scale, so hover zooms a wrapper
+    // anchored at its feet instead: the two never fight over the same value.
+    hoverZoom(hero, this.add.container(678, 408, [hero]), 1.05);
     const coins = [
       [484, 330, 1.5],
       [800, 250, 1.4],

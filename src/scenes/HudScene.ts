@@ -7,7 +7,7 @@ import { coinTotal } from '@/data/legend';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
-import { UI, boxTexture, poster, sticker } from '@/ui/kit';
+import { UI, boxTexture, hoverZoom, poster, sticker } from '@/ui/kit';
 import type { GameScene } from '@/scenes/GameScene';
 
 const MAX_LIVES = 3;
@@ -50,12 +50,16 @@ export class HudScene extends Phaser.Scene {
     chip(GAME.WIDTH - 178, 110);
     this.livesText = poster(this, GAME.WIDTH - 123, BAR_Y - 1, '', 26, UI.red);
 
-    const pause = this.add.image(GAME.WIDTH - 40, BAR_Y, boxTexture(this, 44, 40, 'navy', 11));
-    this.add.rectangle(pause.x - 5, BAR_Y - 1, 5, 15, 0xfff3d6);
-    this.add.rectangle(pause.x + 5, BAR_Y - 1, 5, 15, 0xfff3d6);
+    const pause = this.add.image(0, 0, boxTexture(this, 44, 40, 'navy', 11));
+    const pauseButton = this.add.container(GAME.WIDTH - 40, BAR_Y, [
+      pause,
+      this.add.rectangle(-5, -1, 5, 15, 0xfff3d6),
+      this.add.rectangle(5, -1, 5, 15, 0xfff3d6),
+    ]);
     pause
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => (this.scene.get(SCENES.GAME) as GameScene).pauseGame());
+    hoverZoom(pause, pauseButton, 1.12);
 
     if (level) this.showTitleCard(`${level.id}  ${level.name}`);
     const numCores = level?.objects?.filter((spec) => spec.type === 'relay.core').length ?? 0;

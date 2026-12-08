@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME } from '@/config/game';
 import { INK } from '@/config/theme';
 import { css, makeCanvas, rounded, type Ctx } from '@/core/canvasTexture';
+import { prefersReducedMotion } from '@/core/rendering';
 
 /** Navy panels, gold actions, cream lettering. */
 export const UI = {
@@ -238,6 +239,68 @@ export function footer(scene: Phaser.Scene, hints: [key: string, action: string]
 /** Play a cue if it loaded. A missing sound never stops the game. */
 export function playCue(scene: Phaser.Scene, key: string, volume = 0.4, rate = 1): void {
   if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume, rate });
+}
+
+type Scalable = Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Transform;
+
+/**
+ * Hover feedback for anything clickable: it grows a little while the pointer
+ * is over it, dips while pressed, and settles back to its exact original size
+ * when the pointer leaves. `visual` is what scales, so a hit area can drive a
+ * group (a box plus its icon) or a wrapper around an object that already has
+ * its own animation.
+ */
+export function hoverZoom(
+  hit: Phaser.GameObjects.GameObject,
+  visual: Scalable,
+  amount = 1.06,
+): void {
+  const scene = visual.scene;
+  // Captured once, so repeated hovers can never drift the resting size.
+  const rest = { x: visual.scaleX, y: visual.scaleY };
+  let over = false;
+  let tween: Phaser.Tweens.Tween | undefined;
+
+  const scaleTo = (factor: number, duration: number) => {
+    tween?.stop();
+    tween = undefined;
+    const scaleX = rest.x * factor;
+    const scaleY = rest.y * factor;
+    if (duration === 0 || prefersReducedMotion() || !visual.active) {
+      visual.setScale(scaleX, scaleY);
+      return;
+    }
+    tween = scene.tweens.add({ targets: visual, scaleX, scaleY, duration, ease: 'Quad.easeOut' });
+  };
+
+  const enter = () => {
+    if (over) return;
+    over = true;
+    scaleTo(amount, 130);
+  };
+  const leave = () => {
+    if (!over) return;
+    over = false;
+    scaleTo(1, 130);
+  };
+
+  hit.on('pointerover', enter);
+  // Phaser sends no new "over" when the pointer re-enters the canvas straight
+  // onto the same object, so any movement across it counts as entering too.
+  hit.on('pointermove', enter);
+  hit.on('pointerout', leave);
+  hit.on('pointerdown', () => scaleTo(amount * 0.96, 60));
+  hit.on('pointerup', () => scaleTo(over ? amount : 1, 90));
+  // Leaving the canvas straight from a button fires no "out", so catch it here.
+  scene.input.on(Phaser.Input.Events.GAME_OUT, leave);
+  // A scene paused mid-hover stops getting input: never leave it stuck big.
+  scene.events.on(Phaser.Scenes.Events.PAUSE, leave);
+  // Scene emitters outlive restarts, so drop the listeners with the object.
+  visual.once(Phaser.GameObjects.Events.DESTROY, () => {
+    tween?.stop();
+    scene.input.off(Phaser.Input.Events.GAME_OUT, leave);
+    scene.events.off(Phaser.Scenes.Events.PAUSE, leave);
+  });
 }
 
 /** M mutes or restores all sound. */

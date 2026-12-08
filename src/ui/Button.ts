@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { boxTexture, onPress, poster, UI } from '@/ui/kit';
+import { boxTexture, hoverZoom, onPress, poster, UI } from '@/ui/kit';
 
 export interface ButtonOptions {
   width?: number;
@@ -9,11 +9,11 @@ export interface ButtonOptions {
 }
 
 /**
- * A bevelled button. The selected one turns gold and grows slightly, so
- * selection shows in size as well as colour.
+ * A bevelled button. The selected one (keyboard or mouse) turns gold; size is
+ * left to hover alone, so a button is always back to its own size once the
+ * pointer moves away.
  */
 export class Button extends Phaser.GameObjects.Container {
-  private face: Phaser.GameObjects.Container;
   private box: Phaser.GameObjects.Image;
   private copy: Phaser.GameObjects.Text;
   private textures: { idle: string; selected: string };
@@ -35,14 +35,14 @@ export class Button extends Phaser.GameObjects.Container {
     };
     this.box = scene.add.image(0, 0, this.textures.idle);
     this.copy = poster(scene, 0, -2, text, fontSize);
-    this.face = scene.add.container(0, 0, [this.box, this.copy]);
 
-    this.add(this.face);
+    this.add([this.box, this.copy]);
     this.setSize(width, height);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => this.activate());
 
     scene.add.existing(this as Phaser.GameObjects.Container);
+    hoverZoom(this, this, 1.06);
   }
 
   activate(): void {
@@ -54,7 +54,6 @@ export class Button extends Phaser.GameObjects.Container {
     this.box.setTexture(selected ? this.textures.selected : this.textures.idle);
     this.copy.setStroke(stroke, this.copy.style.strokeThickness);
     this.copy.setShadowColor(stroke);
-    this.face.setScale(selected ? 1.05 : 1);
     return this;
   }
 }
