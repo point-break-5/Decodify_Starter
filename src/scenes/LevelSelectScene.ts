@@ -32,6 +32,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cards = [];
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
+    const sceneryTextColor = '#172637';
 
     this.add
       .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
@@ -50,7 +51,8 @@ export class LevelSelectScene extends Phaser.Scene {
         fontFamily: GAME.FONT,
         resolution: GAME.TEXT_RESOLUTION,
         fontSize: '16px',
-        color: '#e6f0ff',
+        fontStyle: '700',
+        color: sceneryTextColor,
       })
       .setOrigin(0.5);
 
@@ -61,7 +63,8 @@ export class LevelSelectScene extends Phaser.Scene {
           fontFamily: GAME.FONT,
           resolution: GAME.TEXT_RESOLUTION,
           fontSize: '14px',
-          color: '#ffe9a8',
+          fontStyle: '700',
+          color: sceneryTextColor,
         })
         .setOrigin(0.5);
 
@@ -76,7 +79,13 @@ export class LevelSelectScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
         '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.FONT, resolution: GAME.TEXT_RESOLUTION, fontSize: '13px', color: '#dbe7ff' },
+        {
+          fontFamily: GAME.FONT,
+          resolution: GAME.TEXT_RESOLUTION,
+          fontSize: '13px',
+          fontStyle: '700',
+          color: sceneryTextColor,
+        },
       )
       .setOrigin(0.5);
 
