@@ -39,6 +39,7 @@ export class LevelManager {
   constructor(
     private scene: GameScene,
     private def: LevelDef,
+    private collectedCoins: ReadonlySet<number>,
   ) {
     this.tileSize = def.tileSize ?? GAME.TILE_SIZE;
     this.widthTiles = levelWidth(def);
@@ -166,7 +167,8 @@ export class LevelManager {
   }
 
   private spawnObjects(): void {
-    for (const spec of this.def.objects ?? []) {
+    for (const [index, spec] of (this.def.objects ?? []).entries()) {
+      if (spec.type === 'coin' && this.collectedCoins.has(index)) continue;
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),
@@ -176,6 +178,7 @@ export class LevelManager {
       const object = createEntity(this.scene, world);
       if (!object) continue;
       this.spawned.push(object);
+      if (spec.type === 'coin') object.setData('spawnIndex', index);
 
       if (spec.type === 'goal') this.goal = object as Goal;
     }

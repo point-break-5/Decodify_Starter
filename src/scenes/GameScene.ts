@@ -6,6 +6,7 @@ import { createBackground } from '@/core/background';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
 import { createPlayer } from '@/content/player';
+import type { Checkpoint } from '@/entities/Checkpoint';
 import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
@@ -26,6 +27,7 @@ import type { LevelDef, RunResult } from '@/types';
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
   cores: Phaser.Physics.Arcade.StaticGroup;
+  checkpoints: Phaser.Physics.Arcade.StaticGroup;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -36,6 +38,17 @@ export interface WorldGroups {
 
 interface GameSceneData {
   levelId?: string;
+  checkpoint?: CheckpointProgress;
+}
+
+interface CheckpointProgress {
+  x: number;
+  y: number;
+  phase: Phase;
+  coins: number;
+  levelCoins: number;
+  score: number;
+  collectedCoins: ReadonlySet<number>;
 }
 
 /**
@@ -54,6 +67,8 @@ export class GameScene extends Phaser.Scene {
 
   private finished = false;
   private coreTotal = 0;
+  private checkpoint?: CheckpointProgress;
+  private collectedCoins = new Set<number>();
   private dying = false;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
@@ -74,9 +89,16 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
-    this.phase = 'A';
+    this.checkpoint = data.checkpoint;
+    this.phase = this.checkpoint?.phase ?? 'A';
     this.platformPrev.clear();
     gameState.startLevel(def.id);
+    this.collectedCoins = new Set(this.checkpoint?.collectedCoins);
+    if (this.checkpoint) {
+      gameState.coins = this.checkpoint.coins;
+      gameState.levelCoins = this.checkpoint.levelCoins;
+      gameState.score = this.checkpoint.score;
+    }
     input.clearTransient();
 
     this.physics.world.gravity.y = TUNING.gravity;
@@ -87,6 +109,7 @@ export class GameScene extends Phaser.Scene {
 
     this.groups = {
       cores: this.physics.add.staticGroup(),
+      checkpoints: this.physics.add.staticGroup(),
       coins: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
@@ -96,12 +119,18 @@ export class GameScene extends Phaser.Scene {
       phaseSwitches: this.physics.add.staticGroup(),
     };
 
-    this.level = new LevelManager(this, def);
+    this.level = new LevelManager(this, def, this.collectedCoins);
     this.level.build();
     this.coreTotal = this.groups.cores.getLength();
     this.refreshCoreProgress();
 
-    const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    const spawn = this.checkpoint ?? this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
+    for (const child of this.groups.checkpoints.getChildren()) {
+      const marker = child as Checkpoint;
+      if (this.checkpoint && marker.x === this.checkpoint.x && marker.y === this.checkpoint.y) {
+        marker.activate();
+      }
+    }
     this.player = createPlayer(this, spawn.x, spawn.y);
 
     this.setupCamera();
@@ -167,6 +196,10 @@ export class GameScene extends Phaser.Scene {
       this.handleCoin(object as Coin);
     });
 
+    this.physics.add.overlap(this.player, this.groups.checkpoints, (_p, marker) => {
+      this.activateCheckpoint(marker as Checkpoint);
+    });
+
     this.physics.add.overlap(this.player, this.groups.cores, (_p, object) => {
       if (this.finished || this.dying) return;
       const core = object as RelayCore;
@@ -224,6 +257,26 @@ export class GameScene extends Phaser.Scene {
 
   /* ------------------------------------------------------- interaction */
 
+  get checkpointActive(): boolean {
+    return this.checkpoint !== undefined;
+  }
+
+  private activateCheckpoint(marker: Checkpoint): void {
+    if (this.finished || this.dying) return;
+    if (this.checkpoint?.x === marker.x && this.checkpoint.y === marker.y) return;
+    this.checkpoint = {
+      x: marker.x,
+      y: marker.y,
+      phase: this.phase,
+      coins: gameState.coins,
+      levelCoins: gameState.levelCoins,
+      score: gameState.score,
+      collectedCoins: new Set(this.collectedCoins),
+    };
+    marker.activate();
+    bus.emit('toast', { text: 'Checkpoint active' });
+  }
+
   private refreshCoreProgress(): void {
     if (this.coreTotal === 0) return;
     const remaining = this.groups.cores.getLength();
@@ -233,6 +286,8 @@ export class GameScene extends Phaser.Scene {
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
+    const index = coin.getData('spawnIndex');
+    if (typeof index === 'number') this.collectedCoins.add(index);
     gameState.addCoin();
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
@@ -277,7 +332,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.shake(140, 0.009);
 
     this.time.delayedCall(780, () => {
-      if (alive) this.scene.restart({ levelId: this.levelDef.id });
+      if (alive) this.scene.restart({ levelId: this.levelDef.id, checkpoint: this.checkpoint });
       else this.gameOver();
     });
   }

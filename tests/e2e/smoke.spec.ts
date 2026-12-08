@@ -240,3 +240,56 @@ test('Relay Crossing requires both cores before the exit opens', async ({ page }
   await visit('goal');
   await expect.poll(() => activeScenes(page)).toContain('Result');
 });
+
+test('Signal Ascent resets at the checkpoint after a laser hit', async ({ page }) => {
+  await openCustomLevel(page, 4);
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const marker = scene.groups.checkpoints.getChildren()[0] as Phaser.GameObjects.Rectangle;
+    scene.player.body.reset(marker.x, marker.y);
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    return scene.checkpointActive;
+  });
+
+  const exitBeamActive = () => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const beam = scene.groups.hazards
+      .getChildren()
+      .find(
+        (item) => 'bank' in item && item.bank === 'roof',
+      ) as import('../../src/entities/Laser').Laser;
+    return beam.body.enable;
+  };
+  await page.waitForFunction(exitBeamActive);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Pause');
+  await page.waitForTimeout(3200);
+  expect(await page.evaluate(exitBeamActive)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => activeScenes(page)).toContain('Game');
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const beam = scene.groups.hazards
+      .getChildren()
+      .find(
+        (item) => 'bank' in item && item.bank === 'roof',
+      ) as import('../../src/entities/Laser').Laser;
+    scene.player.body.reset(beam.x, beam.y);
+  });
+
+  await page.waitForFunction(() => {
+    const game = window.__DECODIFY__!;
+    const scene = game.scene.getScene('Game') as GameScene;
+    const marker = scene.groups.checkpoints.getChildren()[0] as Phaser.GameObjects.Rectangle;
+    const hud = game.scene.getScene('Hud');
+    return (
+      scene.checkpointActive &&
+      Math.abs(scene.player.x - marker.x) < 1 &&
+      hud.children.list.some((item) => 'text' in item && item.text === '♥♥♡')
+    );
+  });
+});

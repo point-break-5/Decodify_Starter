@@ -1,4 +1,5 @@
 import { registerEntity } from '@/core/Registry';
+import { Checkpoint } from '@/entities/Checkpoint';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { Laser } from '@/entities/Laser';
@@ -24,6 +25,8 @@ import { Walker } from '@/entities/enemies/Walker';
  */
 
 /* ------------------------------------------------------------ built-ins */
+
+registerEntity('checkpoint', (scene, spec) => new Checkpoint(scene, spec.x, spec.y));
 
 registerEntity('relay.core', (scene, spec) => new RelayCore(scene, spec.x, spec.y));
 
