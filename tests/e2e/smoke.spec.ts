@@ -112,3 +112,49 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(await activeScenes(page)).toContain('Hud');
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test('Relay Crossing swaps platform collisions and resets to phase A', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToTitle(page);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+  await page.keyboard.press('u');
+  await page.waitForFunction(() => {
+    const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+    const menu = game.scene.getScene('LevelSelect');
+    return menu.cards[2]?.level.id === '1-3' && !menu.cards[2].locked;
+  });
+  await page.keyboard.press('3');
+
+  const phaseState = () =>
+    page.evaluate(() => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      if (!game.scene.isActive('Game')) return null;
+      const scene = game.scene.getScene('Game');
+      return {
+        level: scene.levelDef.id,
+        phase: scene.phase,
+        platforms: scene.level.oneways
+          .getChildren()
+          .filter((platform: Phaser.GameObjects.Rectangle) => platform.height === 16)
+          .map((platform: { body: { enable: boolean } }) => platform.body.enable),
+      };
+    });
+  const initial = { level: '1-3', phase: 'A', platforms: [false, false, true, true] };
+  await expect.poll(phaseState).toEqual(initial);
+
+  await page.keyboard.down('ArrowRight');
+  try {
+    await expect.poll(phaseState).toEqual({
+      level: '1-3',
+      phase: 'B',
+      platforms: [true, true, false, false],
+    });
+  } finally {
+    await page.keyboard.up('ArrowRight');
+  }
+
+  await page.keyboard.press('r');
+  await expect.poll(phaseState).toEqual(initial);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
