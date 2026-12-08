@@ -10,6 +10,8 @@ import type { Coin } from '@/entities/Coin';
 import type { Enemy } from '@/entities/Enemy';
 import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
+import { PHASE_COLORS, type Phase } from '@/entities/PhasePlatform';
+import type { PhaseSwitch } from '@/entities/PhaseSwitch';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
@@ -27,6 +29,7 @@ export interface WorldGroups {
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
   platforms: Phaser.Physics.Arcade.Group;
+  phaseSwitches: Phaser.Physics.Arcade.StaticGroup;
 }
 
 interface GameSceneData {
@@ -45,6 +48,7 @@ export class GameScene extends Phaser.Scene {
   level!: LevelManager;
   player!: Player;
   levelDef!: LevelDef;
+  phase: Phase = 'A';
 
   private finished = false;
   private dying = false;
@@ -67,6 +71,7 @@ export class GameScene extends Phaser.Scene {
     this.levelDef = def;
     this.finished = false;
     this.dying = false;
+    this.phase = 'A';
     this.platformPrev.clear();
     gameState.startLevel(def.id);
     input.clearTransient();
@@ -83,6 +88,7 @@ export class GameScene extends Phaser.Scene {
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
       platforms: this.physics.add.group({ allowGravity: false }),
+      phaseSwitches: this.physics.add.staticGroup(),
     };
 
     this.level = new LevelManager(this, def);
@@ -168,6 +174,15 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.add.overlap(this.player, this.groups.npcs, (_p, object) => {
       (object as Npc).talk(this.time.now);
+    });
+
+    this.physics.add.overlap(this.player, this.groups.phaseSwitches, (_p, object) => {
+      const pad = object as PhaseSwitch;
+      if (this.finished || this.dying || this.phase === pad.phase) return;
+      this.phase = pad.phase;
+      this.events.emit('phasechanged', this.phase);
+      this.burst(pad.x, pad.y, PHASE_COLORS[this.phase], 10);
+      bus.emit('toast', { text: `Phase ${this.phase} platforms are solid` });
     });
 
     if (this.level.goal) {

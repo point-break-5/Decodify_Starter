@@ -3,6 +3,8 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
+import { PhasePlatform } from '@/entities/PhasePlatform';
+import { PhaseSwitch } from '@/entities/PhaseSwitch';
 import { Walker } from '@/entities/enemies/Walker';
 
 /**
@@ -46,6 +48,14 @@ registerEntity('npc.keeper', (scene, spec) => {
 });
 
 /* ------------------------------------------------- PARTICIPANT ZONE ___ */
+
+registerEntity('platform.phase', (scene, spec) => {
+  return new PhasePlatform(scene, spec.x, spec.y, spec.phase === 'B' ? 'B' : 'A');
+});
+
+registerEntity('switch.phase', (scene, spec) => {
+  return new PhaseSwitch(scene, spec.x, spec.y, spec.phase === 'B' ? 'B' : 'A');
+});
 
 // TODO(workshop): register your NPC here (challenge 1).
 // TODO(workshop): register your enemy here (challenge 2).
