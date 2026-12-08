@@ -36,7 +36,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
         fontFamily: GAME.DISPLAY_FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '42px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -48,7 +48,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(GAME.WIDTH / 2, 106, 'Beat a level to unlock the next one', {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '16px',
         color: '#e6f0ff',
       })
@@ -59,7 +59,7 @@ export class LevelSelectScene extends Phaser.Scene {
       this.add
         .text(GAME.WIDTH / 2, 168 + worldIndex * 210, world.name, {
           fontFamily: GAME.FONT,
-          resolution: GAME.RENDER_SCALE,
+          resolution: GAME.TEXT_RESOLUTION,
           fontSize: '14px',
           color: '#ffe9a8',
         })
@@ -76,7 +76,7 @@ export class LevelSelectScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
         '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '13px', color: '#dbe7ff' },
+        { fontFamily: GAME.FONT, resolution: GAME.TEXT_RESOLUTION, fontSize: '13px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
 
@@ -120,7 +120,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const number = this.add
       .text(0, -height / 2 + 8, level.id, {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '13px',
         color: '#9fb4cc',
       })
@@ -129,7 +129,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const name = this.add
       .text(0, -22, level.name, {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '22px',
         color: unlocked ? '#ffffff' : '#7d8ea6',
         align: 'center',
@@ -141,7 +141,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const stats = this.add
       .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '12px',
         color: '#b9c9dd',
         align: 'center',
@@ -151,7 +151,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const badge = this.add
       .text(0, height / 2 - 26, unlocked ? 'PLAY' : 'LOCKED', {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '14px',
         fontStyle: 'bold',
         color: unlocked ? '#7ef2d0' : '#c98a8a',

@@ -49,6 +49,7 @@ function makeCanvas(
   ctx.imageSmoothingEnabled = false;
   draw(ctx);
   texture.refresh();
+  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
 function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {

@@ -38,7 +38,7 @@ export class TuningPanel {
 
     this.text = scene.add.text(-width / 2 + 16, -height / 2 + 12, '', {
       fontFamily: GAME.MONO,
-      resolution: GAME.RENDER_SCALE,
+      resolution: GAME.TEXT_RESOLUTION,
       fontSize: '12px',
       color: '#dbe7ff',
       lineSpacing: 4,

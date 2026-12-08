@@ -22,7 +22,7 @@ export class PhasePlatform extends Phaser.GameObjects.Rectangle {
     this.body.checkCollision.right = false;
 
     const label = scene.add
-      .text(x, y, phase, { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '12px', color: '#ffffff' })
+      .text(x, y, phase, { fontFamily: GAME.FONT, resolution: GAME.TEXT_RESOLUTION, fontSize: '12px', color: '#ffffff' })
       .setOrigin(0.5)
       .setDepth(DEPTH.platforms + 1);
 

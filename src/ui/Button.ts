@@ -32,7 +32,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.labelText = scene.add
       .text(0, 0, label, {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '18px',
         fontStyle: '700',
         color: options.primary ? '#071d14' : '#f4f8ff',

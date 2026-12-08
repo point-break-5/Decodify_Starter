@@ -36,7 +36,7 @@ export class TouchControls {
     const label = this.scene.add
       .text(x, y, glyph, {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: `${Math.round(radius * 0.8)}px`,
         color: '#ffffff',
       })

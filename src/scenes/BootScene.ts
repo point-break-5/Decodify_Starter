@@ -39,6 +39,16 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    const preservePixelArt = (key: string, type: string) => {
+      if (type === 'image' || type === 'spritesheet') {
+        this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      }
+    };
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, preservePixelArt);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      this.load.off(Phaser.Loader.Events.FILE_COMPLETE, preservePixelArt);
+    });
+
     this.load.audio('phase-A', 'audio/phase-a.wav');
     this.load.audio('phase-B', 'audio/phase-b.wav');
 
@@ -93,7 +103,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(centerX, 150, 'DECODIFY', {
         fontFamily: GAME.DISPLAY_FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '72px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -106,7 +116,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(centerX, 214, 'a platformer starter kit', {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '20px',
         color: '#eaf3ff',
       })
@@ -126,7 +136,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(centerX, 392, 'Press ENTER or tap to play', {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '24px',
         color: '#ffd166',
       })
@@ -140,7 +150,7 @@ export class TitleScene extends Phaser.Scene {
         'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
         {
           fontFamily: GAME.FONT,
-          resolution: GAME.RENDER_SCALE,
+          resolution: GAME.TEXT_RESOLUTION,
           fontSize: '13px',
           color: '#dbe7ff',
         },
@@ -150,7 +160,7 @@ export class TitleScene extends Phaser.Scene {
     this.footer = this.add
       .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
         fontFamily: GAME.FONT,
-        resolution: GAME.RENDER_SCALE,
+        resolution: GAME.TEXT_RESOLUTION,
         fontSize: '12px',
         color: '#c9d6e8',
       })
