@@ -34,7 +34,7 @@ export class Button extends Phaser.GameObjects.Container {
         fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '18px',
-        color: '#f4f8ff',
+        color: options.primary ? '#071d14' : '#f4f8ff',
       })
       .setOrigin(0.5);
 

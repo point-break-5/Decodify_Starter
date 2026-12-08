@@ -18,7 +18,7 @@ export class PauseScene extends Phaser.Scene {
     input.clearTransient();
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.72)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.45)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay - 1);
@@ -39,9 +39,13 @@ export class PauseScene extends Phaser.Scene {
     new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
       primary: true,
       onClick: () => this.resume(),
-    });
-    new Button(this, GAME.WIDTH / 2, 292, 'Restart level', { onClick: () => this.restart() });
-    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', { onClick: () => this.quit() });
+    }).setDepth(DEPTH.overlay);
+    new Button(this, GAME.WIDTH / 2, 292, 'Restart level', {
+      onClick: () => this.restart(),
+    }).setDepth(DEPTH.overlay);
+    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', {
+      onClick: () => this.quit(),
+    }).setDepth(DEPTH.overlay);
 
     this.add
       .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
