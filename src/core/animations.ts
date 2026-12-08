@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { TEX } from '@/core/textures';
-import type { PlayerSpec } from '@/content/player';
+import { PORTRAIT_TEXTURE, type PlayerSpec } from '@/content/player';
 
 /**
  * Animation definitions, built from the player spec so that swapping the hero
@@ -11,6 +11,8 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
 
   create(scene, 'player-idle', frames(spec.anims.idle), 3, -1);
   create(scene, 'player-run', frames(spec.anims.run), spec.runFrameRate, -1);
+  const portrait = spec.anims.run.map((frame) => ({ key: PORTRAIT_TEXTURE, frame }));
+  create(scene, 'portrait-run', portrait, spec.runFrameRate * 0.75, -1);
   create(scene, 'player-jump', frames(spec.anims.jump), 1, 0);
   create(scene, 'player-fall', frames(spec.anims.fall), 1, 0);
   create(scene, 'player-hurt', frames(spec.anims.hurt), 1, 0);

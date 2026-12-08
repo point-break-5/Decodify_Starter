@@ -24,8 +24,7 @@ All keys live in `TEX` in `src/core/textures.ts`.
 
 | Key           | Size   | Used for                                  |
 | ------------- | ------ | ----------------------------------------- |
-| `tile-grass`  | 32×32  | Solid tiles with nothing solid above them |
-| `tile-dirt`   | 32×32  | Solid tiles with more solid tiles above   |
+| `ground-*`    | 32×32  | Solid tiles, per theme (`src/core/tiles.ts`) |
 | `tile-oneway` | 32×32  | Thin platforms                            |
 | `spike`       | 32×32  | Hazard tiles                              |
 | `spring`      | 32×32  | Bounce pads                               |
@@ -91,8 +90,8 @@ The generated art is a default, not a prison. To use a PNG:
 3. Point the code at the new key:
    - player: `PLAYER_SPEC.texture = 'my-hero'`
    - NPC: `NpcOptions.texture`, or `"texture": "npc-smith"` in level JSON
-   - an entity: pass `'my-tile'` where it currently passes `TEX.tileGrass`
-   - a tile: replace the `TEX.tileGrass` / `TEX.tileDirt` references in
+   - an entity: pass `'my-tile'` where it currently passes a `TEX` key
+   - a tile: replace the `groundTexture(...)` call in
      `src/systems/LevelManager.ts`
 
    The per-character walkthrough is in [CHARACTERS.md](CHARACTERS.md).

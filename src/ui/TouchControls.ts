@@ -14,9 +14,9 @@ export class TouchControls {
   constructor(private scene: Phaser.Scene) {
     scene.input.addPointer(3);
 
-    this.makeButton(76, GAME.HEIGHT - 76, 38, '◀', 'left');
-    this.makeButton(168, GAME.HEIGHT - 76, 38, '▶', 'right');
-    this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 92, 46, '⤒', 'jump');
+    this.makeButton(70, GAME.HEIGHT - 70, 46, '◀', 'left');
+    this.makeButton(174, GAME.HEIGHT - 70, 46, '▶', 'right');
+    this.makeButton(GAME.WIDTH - 84, GAME.HEIGHT - 80, 54, '▲', 'jump');
   }
 
   private makeButton(
@@ -50,6 +50,8 @@ export class TouchControls {
     };
 
     circle.on('pointerdown', () => press(true));
+    // Let a thumb slide from one direction to the other.
+    circle.on('pointerover', (pointer: Phaser.Input.Pointer) => pointer.isDown && press(true));
     circle.on('pointerup', () => press(false));
     circle.on('pointerout', () => press(false));
     circle.on('pointerupoutside', () => press(false));

@@ -24,15 +24,20 @@ export class Walker extends Enemy {
     if (this.body.blocked.left) this.dir = 1;
     if (this.body.blocked.right) this.dir = -1;
 
-    // Look one body-width ahead, at foot level. No floor there? Turn around.
+    // Look one body-width ahead. No floor, or spikes in the way? Turn around.
     const level = (this.scene as GameScene).level;
-    if (level) {
+    if (level && this.body.blocked.down) {
       const aheadX = this.x + this.dir * (this.body.halfWidth + 4);
       const footY = this.body.bottom + 4;
-      if (!level.isSolidAt(aheadX, footY)) this.dir *= -1;
+      if (!level.isSolidAt(aheadX, footY) || level.isSpikeAt(aheadX, footY - 8)) this.dir *= -1;
     }
 
     this.setVelocityX(this.dir * this.speed);
     this.setFlipX(this.dir > 0);
+  }
+
+  /** Two walkers meeting head-on would otherwise push against each other forever. */
+  override bump(other: Enemy): void {
+    this.dir = this.x < other.x ? -1 : 1;
   }
 }

@@ -16,6 +16,11 @@ export function levelWidth(level: LevelDef): number {
   return level.map[0]?.length ?? 0;
 }
 
+/** How many coins a level contains. */
+export function coinTotal(level: LevelDef): number {
+  return level.objects?.filter((object) => object.type === 'coin').length ?? 0;
+}
+
 /** The height of a level in tiles. */
 export function levelHeight(level: LevelDef): number {
   return level.map.length;

@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME, SCENES } from '@/config/game';
+import { GAME, SCENES } from '@/config/game';
+import { INK } from '@/config/theme';
 import { configureScreenCamera } from '@/core/rendering';
-import { Button } from '@/ui/Button';
+import { Button, bindMenu } from '@/ui/Button';
+import { UI, boxTexture, display, footer, onPress } from '@/ui/kit';
 import { input } from '@/systems/InputManager';
 
 /** Pause overlay. Runs above the frozen game scene. */
@@ -14,73 +16,50 @@ export class PauseScene extends Phaser.Scene {
 
   create(data: { levelId?: string }): void {
     configureScreenCamera(this);
+    // The HUD's hint and level card would otherwise cover the menu.
+    this.scene.bringToTop();
     this.levelId = data.levelId ?? '1-1';
-    input.clearTransient();
 
-    this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, 0x05080d, 0.45)
-      .setOrigin(0)
-      .setScrollFactor(0)
-      .setDepth(DEPTH.overlay - 1);
+    const x = GAME.WIDTH / 2;
+    this.add.rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, INK, 0.55).setOrigin(0);
+    this.add.image(x, 258, boxTexture(this, 350, 316, UI.blue, 9));
+    display(this, x - 135, 148, 'Paused', 46);
 
-    this.add
-      .text(GAME.WIDTH / 2, 132, 'PAUSED', {
-        fontFamily: GAME.DISPLAY_FONT,
-        resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '52px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#0b1220',
-        strokeThickness: 5,
-      })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
+    bindMenu(this, [
+      new Button(this, x, 218, 'Resume', { onClick: () => this.resume() }),
+      new Button(this, x, 282, 'Restart level', { onClick: () => this.restart() }),
+      new Button(this, x, 346, 'Quit to levels', { onClick: () => this.quit() }),
+    ]);
 
-    new Button(this, GAME.WIDTH / 2, 232, 'Resume', {
-      primary: true,
-      onClick: () => this.resume(),
-    }).setDepth(DEPTH.overlay);
-    new Button(this, GAME.WIDTH / 2, 292, 'Restart level', {
-      onClick: () => this.restart(),
-    }).setDepth(DEPTH.overlay);
-    new Button(this, GAME.WIDTH / 2, 352, 'Quit to level select', {
-      onClick: () => this.quit(),
-    }).setDepth(DEPTH.overlay);
+    footer(this, [
+      ['Esc or P', 'resume'],
+      ['R', 'restart'],
+      ['Q', 'quit'],
+    ]);
 
-    this.add
-      .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
-        fontFamily: GAME.FONT,
-        resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '13px',
-        color: '#c9d6e8',
-      })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.overlay);
-
-    this.input.keyboard?.on('keydown-ESC', () => this.resume());
-    this.input.keyboard?.on('keydown-P', () => this.resume());
-    this.input.keyboard?.on('keydown-R', () => this.restart());
-    this.input.keyboard?.on('keydown-Q', () => this.quit());
+    onPress(this, ['ESC', 'P'], () => this.resume());
+    onPress(this, ['R'], () => this.restart());
+    onPress(this, ['Q'], () => this.quit());
   }
 
   private resume(): void {
+    // A jump key pressed on this menu must not fire when play resumes.
+    input.clearTransient();
     this.scene.resume(SCENES.GAME);
     this.scene.stop();
   }
 
   private restart(): void {
-    const manager = this.scene.manager;
-    manager.stop(SCENES.PAUSE);
-    manager.stop(SCENES.HUD);
-    manager.stop(SCENES.GAME);
-    manager.start(SCENES.GAME, { levelId: this.levelId });
+    this.leaveGame();
+    this.scene.manager.start(SCENES.GAME, { levelId: this.levelId });
   }
 
   private quit(): void {
-    const manager = this.scene.manager;
-    manager.stop(SCENES.PAUSE);
-    manager.stop(SCENES.HUD);
-    manager.stop(SCENES.GAME);
-    manager.start(SCENES.LEVEL_SELECT);
+    this.leaveGame();
+    this.scene.manager.start(SCENES.LEVEL_SELECT);
+  }
+
+  private leaveGame(): void {
+    for (const key of [SCENES.PAUSE, SCENES.HUD, SCENES.GAME]) this.scene.manager.stop(key);
   }
 }

@@ -1,7 +1,11 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
 import { TEX } from '@/core/textures';
+import { sticker } from '@/ui/kit';
 import type { GameScene } from '@/scenes/GameScene';
+
+/** How long each line stays up before the next one may replace it. */
+const READ_MS = 3200;
 
 export interface NpcOptions {
   name: string;
@@ -23,7 +27,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private lines: string[];
   private lineIndex = 0;
   private nextTalkAt = 0;
-  private bubble?: Phaser.GameObjects.Text;
+  private bubble?: Phaser.GameObjects.Container;
   private label: Phaser.GameObjects.Text;
 
   constructor(scene: GameScene, x: number, y: number, options: NpcOptions) {
@@ -39,13 +43,16 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     scene.groups.npcs.add(this);
 
     this.label = scene.add
-      .text(x, y + 19, this.npcName, {
+      .text(x, y - 18, this.npcName, {
         fontFamily: GAME.FONT,
         resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '11px',
-        color: '#dbe7ff',
+        fontSize: '14px',
+        fontStyle: '700',
+        color: '#ffffff',
+        stroke: '#0b1220',
+        strokeThickness: 3,
       })
-      .setOrigin(0.5, 0)
+      .setOrigin(0.5, 1)
       .setDepth(DEPTH.npcs);
 
     this.once('destroy', () => {
@@ -69,7 +76,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   /** Show the next line. Ignored if the player is still reading. */
   talk(time: number): void {
     if (time < this.nextTalkAt) return;
-    this.nextTalkAt = time + 1200;
+    this.nextTalkAt = time + READ_MS;
 
     const line = this.lines[this.lineIndex % this.lines.length];
     this.lineIndex += 1;
@@ -79,18 +86,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private showBubble(line: string): void {
     this.bubble?.destroy();
 
-    const bubble = this.scene.add
-      .text(this.x, this.y - 24, line, {
-        fontFamily: GAME.FONT,
-        resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '12px',
-        color: '#0d1117',
-        backgroundColor: '#f4f8ff',
-        padding: { x: 8, y: 6 },
-        align: 'center',
-        wordWrap: { width: 200 },
-      })
-      .setOrigin(0.5, 1)
+    const bubble = sticker(this.scene, this.x, this.y - 58, line, { size: 15, wrap: 240 })
       .setDepth(DEPTH.npcs + 1)
       .setAlpha(0);
 
@@ -104,7 +100,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
       ease: 'Back.easeOut',
     });
 
-    this.scene.time.delayedCall(3600, () => {
+    this.scene.time.delayedCall(READ_MS + 400, () => {
       if (this.bubble !== bubble) return;
       this.scene.tweens.add({
         targets: bubble,

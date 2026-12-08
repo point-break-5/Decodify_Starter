@@ -346,3 +346,80 @@ test('Signal Ascent releases the drone and routes it to the roof', async ({ page
   await expect.poll(async () => (await readDrone()).x, { timeout: 30_000 }).toBeGreaterThan(2976);
   expect(await readDrone()).toMatchObject({ dangerous: true });
 });
+
+test('restart cannot dodge game over, and Enter retries from there', async ({ page }) => {
+  const errors = collectErrors(page);
+  await bootToLevel(page);
+  const lives = () =>
+    page.evaluate(() => {
+      const hud = (window as { __DECODIFY__?: any }).__DECODIFY__.scene.getScene('Hud');
+      return hud.livesText.text.split('♥').length - 1;
+    });
+  const fall = () =>
+    page.evaluate(() => {
+      const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+      scene.player.body.reset(scene.player.x, scene.level.heightPx + 60);
+    });
+
+  for (const left of [2, 1]) {
+    await fall();
+    await expect.poll(lives).toBe(left);
+    await page.waitForFunction(() => {
+      const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+      return !scene.player.dead;
+    });
+  }
+  await fall();
+  await expect.poll(lives).toBe(0);
+  await page.keyboard.press('r');
+  await expect.poll(() => activeScenes(page)).toContain('Result');
+
+  await page.keyboard.press('Enter');
+  await expect.poll(() => activeScenes(page)).toContain('Hud');
+  expect(await lives()).toBe(3);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('springs launch fully without jump held', async ({ page }) => {
+  await bootToLevel(page);
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    for (const enemy of [...scene.groups.enemies.getChildren()]) enemy.destroy();
+    const above = scene.level.tileToWorld(50, 12);
+    scene.player.body.reset(above.x, above.y);
+  });
+  // The pad is at y 464; a clipped launch only reached about y 393.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () => (window.__DECODIFY__!.scene.getScene('Game') as GameScene).player.y,
+        ),
+      { intervals: [30] },
+    )
+    .toBeLessThan(300);
+});
+
+test('movement keys drive the menus', async ({ page }) => {
+  await bootToTitle(page);
+  await page.keyboard.press('Space');
+  await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
+  const selected = () =>
+    page.evaluate(() => {
+      const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
+      return game.scene.getScene('LevelSelect').selected;
+    });
+
+  await expect.poll(selected).toBe(0);
+  for (const [key, index] of [
+    ['d', 1],
+    ['ArrowRight', 2],
+    ['a', 1],
+    ['ArrowLeft', 0],
+  ] as const) {
+    await page.keyboard.press(key);
+    await expect.poll(selected).toBe(index);
+  }
+  await page.keyboard.press('Space');
+  await expect.poll(() => activeScenes(page)).toContain('Hud');
+});

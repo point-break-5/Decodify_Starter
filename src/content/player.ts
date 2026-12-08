@@ -45,6 +45,9 @@ export const PLAYER_SPEC: PlayerSpec = {
   runFrameRate: 12,
 };
 
+/** Sheet for big menu art. A custom hero sheet is used as it is. */
+export const PORTRAIT_TEXTURE = PLAYER_SPEC.texture === 'hero' ? 'hero-large' : PLAYER_SPEC.texture;
+
 /** Swap this for your own subclass to change how the hero moves. */
 export function createPlayer(scene: GameScene, x: number, y: number): Player {
   // TODO(workshop): return your own Player subclass here (challenge 8).

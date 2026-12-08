@@ -14,3 +14,12 @@ export function cameraZoomOffset(
     y: (camera.height - camera.displayHeight) * camera.originY,
   };
 }
+
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+/** Camera shake that respects the player's reduced-motion setting. */
+export function shake(scene: Phaser.Scene, duration: number, intensity: number): void {
+  if (!prefersReducedMotion()) scene.cameras.main.shake(duration, intensity);
+}

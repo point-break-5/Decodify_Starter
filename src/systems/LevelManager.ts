@@ -2,13 +2,15 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, PLATFORM_DECK } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
+import { groundTexture } from '@/core/tiles';
+import { INK, THEMES } from '@/config/theme';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
 import type { GameScene } from '@/scenes/GameScene';
 import type { Goal } from '@/entities/Goal';
-import type { LevelDef, TileKind } from '@/types';
+import type { LevelDef, ThemeName, TileKind } from '@/types';
 
 /**
  * Turns a level definition into a playable world.
@@ -77,6 +79,11 @@ export class LevelManager {
     );
   }
 
+  /** Is there a spike tile at this world position? */
+  isSpikeAt(px: number, py: number): boolean {
+    return this.kindAt(Math.floor(px / this.tileSize), Math.floor(py / this.tileSize)) === 'spike';
+  }
+
   private kindAt(x: number, y: number): TileKind | null {
     const row = this.def.map[y];
     if (!row) return null;
@@ -96,10 +103,7 @@ export class LevelManager {
         switch (kind) {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
-            const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
-              .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
-              .setDepth(DEPTH.tiles);
+            this.drawSolid(x, y, px, py);
             break;
           }
           case 'platform':
@@ -118,6 +122,24 @@ export class LevelManager {
         }
       }
     }
+  }
+
+  /** One terrain tile: themed art, with an ink line wherever it is exposed. */
+  private drawSolid(x: number, y: number, px: number, py: number): void {
+    const name = this.def.theme;
+    const theme: ThemeName = name && name in THEMES ? name : 'meadow';
+    const open = (tx: number, ty: number) => this.kindAt(tx, ty) !== 'solid';
+    // The map border is not an exposed edge: the world just stops there.
+    const exposed = {
+      top: open(x, y - 1),
+      left: x > 0 && open(x - 1, y),
+      right: x < this.widthTiles - 1 && open(x + 1, y),
+      bottom: y < this.heightTiles - 1 && open(x, y + 1),
+    };
+    this.scene.add
+      .image(px, py, groundTexture(this.scene, theme, exposed, x, y))
+      .setDisplaySize(this.tileSize, this.tileSize)
+      .setDepth(DEPTH.tiles);
   }
 
   /**
@@ -147,6 +169,16 @@ export class LevelManager {
       const rect = this.scene.add.rectangle(cx, cy, width, height, 0x000000, 0);
       this.scene.physics.add.existing(rect, true);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody;
+      if (kind !== 'solid') {
+        // Cap both ends of the deck, so the outline closes.
+        const deckY = this.tileSize * (y + PLATFORM_DECK.top);
+        for (const end of [cx - width / 2, cx + width / 2 - 2]) {
+          this.scene.add
+            .rectangle(end, deckY, 2, this.tileSize * PLATFORM_DECK.height, INK)
+            .setOrigin(0)
+            .setDepth(DEPTH.oneway);
+        }
+      }
       if (kind === 'oneway') {
         // Only the top face collides: jump up through it, stand on top.
         body.checkCollision.down = false;

@@ -4,10 +4,13 @@ import { loadTuningOverrides } from '@/config/physics';
 import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
-import { createGameTextures } from '@/core/textures';
+import { TEX, createGameTextures } from '@/core/textures';
 import { configureScreenCamera } from '@/core/rendering';
-import { PLAYER_SPEC } from '@/content/player';
+import { groundTexture } from '@/core/tiles';
+import { PLAYER_SPEC, PORTRAIT_TEXTURE } from '@/content/player';
 import { save } from '@/systems/SaveManager';
+import { Button } from '@/ui/Button';
+import { UI, footer, label, onPress, poster, sticker } from '@/ui/kit';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -22,6 +25,8 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     loadTuningOverrides();
+    // Stop the page scrolling while still letting every scene see the keys.
+    this.input.keyboard?.addCapture('UP,DOWN,LEFT,RIGHT,SPACE');
     createGameTextures(this);
     this.scene.start(SCENES.PRELOAD);
   }
@@ -87,8 +92,11 @@ export class PreloadScene extends Phaser.Scene {
   }
 }
 
+const RESET_HINT = 'R twice: erase progress';
+
 export class TitleScene extends Phaser.Scene {
   private resetArmed = false;
+  private resetTimer?: Phaser.Time.TimerEvent;
   private footer!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -96,82 +104,53 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Scene instances are reused, so a half-finished reset must not carry over.
+    this.resetArmed = false;
+    this.resetTimer = undefined;
     configureScreenCamera(this);
-    const theme = resolveTheme('meadow');
-    createBackground(this, theme, GAME.WIDTH);
+    createBackground(this, resolveTheme('meadow'), GAME.WIDTH);
+    this.createDiorama();
 
-    const centerX = GAME.WIDTH / 2;
+    poster(this, 44, 128, 'DECODIFY', 128, UI.yellow);
+    sticker(this, 220, 226, 'Switch the signal. Cross the gap.', { size: 20 }).setAngle(-2);
+    new Button(this, 162, 318, 'Play', {
+      width: 220,
+      height: 64,
+      fontSize: 30,
+      onClick: () => this.play(),
+    }).setSelected(true);
 
-    this.add
-      .text(centerX, 150, 'DECODIFY', {
-        fontFamily: GAME.DISPLAY_FONT,
-        resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '72px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#1b2430',
-        strokeThickness: 6,
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 6, '#00000055', 12);
+    footer(this, [
+      ['A / D', 'move'],
+      ['Space', 'jump'],
+      ['R', 'restart'],
+      ['Esc', 'pause'],
+      ['~', 'tuning'],
+    ]);
+    this.footer = label(this, GAME.WIDTH - 48, GAME.HEIGHT - 19, RESET_HINT, 15, {
+      color: UI.paper,
+    }).setOrigin(1, 0.5);
 
-    this.add
-      .text(centerX, 214, 'a platformer starter kit', {
-        fontFamily: GAME.FONT,
-        resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '20px',
-        color: '#eaf3ff',
-      })
-      .setOrigin(0.5);
-
-    const hero = this.add.sprite(centerX, 300, PLAYER_SPEC.texture, 0).setScale(3);
-    hero.play('player-run');
-    this.tweens.add({
-      targets: hero,
-      y: 284,
-      duration: 420,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    this.add
-      .text(centerX, 392, 'Press ENTER or tap to play', {
-        fontFamily: GAME.FONT,
-        resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '24px',
-        color: '#ffd166',
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 3, '#00000066', 6);
-
-    this.add
-      .text(
-        centerX,
-        444,
-        'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
-        {
-          fontFamily: GAME.FONT,
-          resolution: GAME.TEXT_RESOLUTION,
-          fontSize: '13px',
-          color: '#dbe7ff',
-        },
-      )
-      .setOrigin(0.5);
-
-    this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
-        fontFamily: GAME.FONT,
-        resolution: GAME.TEXT_RESOLUTION,
-        fontSize: '12px',
-        color: '#c9d6e8',
-      })
-      .setOrigin(0.5);
-
-    this.input.keyboard?.on('keydown-ENTER', () => this.play());
-    this.input.keyboard?.on('keydown-SPACE', () => this.play());
+    onPress(this, ['ENTER', 'SPACE', 'Z', 'W', 'UP'], () => this.play());
+    onPress(this, ['R'], () => this.resetProgress());
     this.input.once('pointerdown', () => this.play());
-    this.input.keyboard?.on('keydown-R', () => this.resetProgress());
+  }
+
+  /** Real level art, so the title shows the game itself. */
+  private createDiorama(): void {
+    const top = 412;
+    for (let x = 0; x < GAME.WIDTH / 32; x++) {
+      for (let y = 0; y < 4; y++) {
+        const key = groundTexture(this, 'meadow', { top: y === 0 }, x, y);
+        this.add.image(x * 32, top + y * 32, key).setOrigin(0);
+      }
+    }
+    // Feet sit 2 px above the bottom of a 32 px frame.
+    const stand = (x: number, texture: string, scale: number) =>
+      this.add.sprite(x, top + 2, texture).setOrigin(0.5, 30 / 32).setScale(scale);
+    stand(730, PORTRAIT_TEXTURE, 6).play('portrait-run');
+    stand(470, TEX.walker, 2.5).setFlipX(true).play('walker-walk');
+    [866, 910].forEach((x) => this.add.image(x, top - 40, TEX.coin).setScale(1.5));
   }
 
   private play(): void {
@@ -179,18 +158,17 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private resetProgress(): void {
-    if (!this.resetArmed) {
-      this.resetArmed = true;
-      this.footer.setText('Press R again to erase saved progress').setColor('#ffb4b4');
-      this.time.delayedCall(2500, () => {
-        this.resetArmed = false;
-        this.footer.setText('Workshop build 0.1   ·   R resets saved progress').setColor('#c9d6e8');
-      });
-      return;
+    this.resetTimer?.remove();
+    if (this.resetArmed) {
+      save.reset();
+      this.footer.setText('Progress erased').setColor(UI.green);
+    } else {
+      this.footer.setText('Press R again to erase').setColor(UI.yellow);
     }
-
-    save.reset();
-    this.resetArmed = false;
-    this.footer.setText('Progress erased.').setColor('#b7f0c8');
+    this.resetArmed = !this.resetArmed;
+    this.resetTimer = this.time.delayedCall(2500, () => {
+      this.resetArmed = false;
+      this.footer.setText(RESET_HINT).setColor(UI.paper);
+    });
   }
 }

@@ -58,6 +58,18 @@ export interface Theme {
   hillNear: number;
   cloud: number;
   accent: number;
+  /** Colour of the sun or moon. */
+  sun?: number;
+  /** What fills the distance: daylight, a starry night, or rock. Default `day`. */
+  backdrop?: 'day' | 'night' | 'cave';
+}
+
+/** Colours for solid terrain in one theme. */
+export interface GroundPalette {
+  turf: number;
+  soil: number;
+  /** Small flecks in the soil. */
+  mark: number;
 }
 
 /** Payloads for the global event bus. Add your own events here. */
@@ -85,6 +97,8 @@ export interface RunResult {
   outcome: 'complete' | 'gameover';
   levelId: string;
   coins: number;
+  /** Coins from this level only. */
+  levelCoins: number;
   score: number;
   lives: number;
 }

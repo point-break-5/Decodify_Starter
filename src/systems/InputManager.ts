@@ -20,14 +20,17 @@ class InputManager {
 
   constructor() {
     if (typeof window === 'undefined') return;
-    window.addEventListener('keydown', this.onKeyDown, { passive: false });
+    window.addEventListener('keydown', this.onKeyDown, { passive: true });
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    // Leave browser shortcuts such as Ctrl+A and Alt+Left alone.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // No preventDefault here: Phaser drops prevented events, which would leave
+    // these keys dead in every menu. BootScene captures the scrolling keys.
     if (CAPTURED.has(event.code)) {
-      event.preventDefault();
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
@@ -35,10 +38,7 @@ class InputManager {
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
-    if (CAPTURED.has(event.code)) {
-      event.preventDefault();
-      this.held.delete(event.code);
-    }
+    this.held.delete(event.code);
   };
 
   private onBlur = (): void => {

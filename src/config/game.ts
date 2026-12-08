@@ -8,6 +8,8 @@ export const GAME = {
   RENDER_SCALE: 2,
   /** Rasterize glyphs above the canvas resolution for smoother curves. */
   TEXT_RESOLUTION: 4,
+  /** Texture pixels per logical unit for generated art. */
+  ART_SCALE: 4,
   /** Size of one tile, in pixels. */
   TILE_SIZE: 32,
   /** Physics steps per second. */

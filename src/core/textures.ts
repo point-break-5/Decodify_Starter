@@ -1,6 +1,7 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { GAME, PLATFORM_DECK } from '@/config/game';
-import { seededRandom } from '@/utils/math';
+import { INK } from '@/config/theme';
+import { addStripFrames, circle, css, makeCanvas, rounded, type Ctx } from '@/core/canvasTexture';
 
 /**
  * All art in the starter is **generated at runtime** with the canvas API.
@@ -16,6 +17,8 @@ import { seededRandom } from '@/utils/math';
 
 export const TEX = {
   hero: 'hero',
+  /** The same hero for menus: far more detail, and a finer outline. */
+  heroLarge: 'hero-large',
   walker: 'walker',
   npc: 'npc',
   drone: 'drone',
@@ -25,220 +28,152 @@ export const TEX = {
   spike: 'spike',
   platform: 'platform',
   particle: 'particle',
-  tileGrass: 'tile-grass',
-  tileDirt: 'tile-dirt',
   tileOneway: 'tile-oneway',
+  lock: 'lock',
 } as const;
 
 /** The hero sheet is 8 frames of 32×32, laid out left to right. */
 export const HERO_FRAME_SIZE = 32;
 export const HERO_FRAME_COUNT = 8;
 
-type Ctx = CanvasRenderingContext2D;
-
-function makeCanvas(
-  scene: Phaser.Scene,
-  key: string,
+/**
+ * Wrap a drawing in a solid ink outline by stamping its silhouette around
+ * itself. Leave about 2 px of margin in the art for the line to fit.
+ */
+export function inked(
   width: number,
   height: number,
   draw: (ctx: Ctx) => void,
-): void {
-  if (scene.textures.exists(key)) return;
-  const texture = scene.textures.createCanvas(key, width, height);
-  if (!texture) return;
-  const ctx = texture.getContext();
-  ctx.imageSmoothingEnabled = false;
-  draw(ctx);
-  texture.refresh();
-  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-}
-
-function rounded(ctx: Ctx, x: number, y: number, w: number, h: number, r: number): void {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
-}
-
-function circle(ctx: Ctx, x: number, y: number, r: number): void {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.closePath();
+  line = 1.8,
+  scale: number = GAME.ART_SCALE,
+): (ctx: Ctx) => void {
+  return (ctx) => {
+    const layer = (paint: (layerCtx: Ctx) => void) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const layerCtx = canvas.getContext('2d')!;
+      layerCtx.scale(scale, scale);
+      paint(layerCtx);
+      return canvas;
+    };
+    const art = layer(draw);
+    const silhouette = layer((c) => {
+      c.drawImage(art, 0, 0, width, height);
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = css(INK);
+      c.fillRect(0, 0, width, height);
+    });
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2;
+      ctx.drawImage(silhouette, Math.cos(angle) * line, Math.sin(angle) * line, width, height);
+    }
+    ctx.drawImage(art, 0, 0, width, height);
+  };
 }
 
 /* ------------------------------------------------------------------ tiles */
 
-function drawDirt(ctx: Ctx): void {
-  ctx.fillStyle = '#7a5230';
-  ctx.fillRect(0, 0, 32, 32);
-
-  // subtle banding so large ground masses do not look flat
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.10)';
-  ctx.fillRect(0, 22, 32, 10);
-
-  const rand = seededRandom(7);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
-  for (let i = 0; i < 9; i++) {
-    ctx.fillRect(Math.floor(rand() * 28), 10 + Math.floor(rand() * 20), 3, 2);
-  }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-  for (let i = 0; i < 5; i++) {
-    ctx.fillRect(Math.floor(rand() * 28), 4 + Math.floor(rand() * 16), 2, 2);
-  }
-
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(0.5, 0.5, 31, 31);
-}
-
-function drawGrassTop(ctx: Ctx): void {
-  drawDirt(ctx);
-
-  ctx.fillStyle = '#4fae56';
-  ctx.fillRect(0, 0, 32, 9);
-  ctx.fillStyle = '#6fd272';
-  ctx.fillRect(0, 0, 32, 4);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-  ctx.fillRect(0, 9, 32, 2);
-
-  // little blades poking down into the dirt
-  ctx.fillStyle = '#4fae56';
-  for (let i = 0; i < 4; i++) {
-    const x = 3 + i * 8;
-    ctx.fillRect(x, 9, 3, 3);
-    ctx.fillRect(x + 1, 12, 1, 2);
-  }
-}
-
 function drawOneway(ctx: Ctx): void {
   const top = PLATFORM_DECK.top * GAME.TILE_SIZE;
   const height = PLATFORM_DECK.height * GAME.TILE_SIZE;
-  ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#c98a4b';
+  ctx.fillStyle = css(INK);
   ctx.fillRect(0, top, 32, height);
-  ctx.fillStyle = '#e8ab63';
-  ctx.fillRect(0, 6, 32, 3);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-  ctx.fillRect(0, 12, 32, 2);
-  // a hint of support so the platform reads as solid
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.fillRect(6, 14, 3, 4);
-  ctx.fillRect(23, 14, 3, 4);
+  ctx.fillStyle = '#f2b06a';
+  ctx.fillRect(0, top + 2, 32, height - 4);
 }
 
 function drawSpike(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 32, 32);
-  ctx.fillStyle = '#3d4450';
-  ctx.fillRect(2, 26, 28, 5);
-  ctx.fillStyle = '#c9d1d9';
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 4; i++) {
-    const x = 2 + i * 7;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = css(INK);
+  ctx.fillStyle = '#ff5d4a';
+  for (const x of [0, 16]) {
     ctx.beginPath();
-    ctx.moveTo(x, 26);
-    ctx.lineTo(x + 3.5, 12);
-    ctx.lineTo(x + 7, 26);
+    ctx.moveTo(x + 1, 33);
+    ctx.lineTo(x + 8, 13);
+    ctx.lineTo(x + 15, 33);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-  for (let i = 0; i < 4; i++) {
-    const x = 2 + i * 7;
-    ctx.fillRect(x + 3, 16, 1, 8);
-  }
 }
 
 function drawSpring(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 32, 32);
-  // base
-  ctx.fillStyle = '#4b5563';
-  ctx.fillRect(3, 27, 26, 5);
-  // coil
-  ctx.strokeStyle = '#f59e0b';
+  ctx.fillStyle = '#8d8499';
+  ctx.fillRect(5, 27, 22, 5);
+  ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(9, 26);
-  ctx.lineTo(23, 23);
-  ctx.lineTo(9, 20);
-  ctx.lineTo(23, 17);
+  ctx.moveTo(10, 26);
+  ctx.lineTo(22, 23);
+  ctx.lineTo(10, 20);
+  ctx.lineTo(22, 17);
   ctx.stroke();
-  // top plate
-  ctx.fillStyle = '#ef476f';
-  rounded(ctx, 4, 11, 24, 7, 3);
+  ctx.fillStyle = '#ff5d4a';
+  rounded(ctx, 4, 10, 24, 7, 3);
   ctx.fill();
-  ctx.fillStyle = '#ff7a99';
-  ctx.fillRect(6, 11, 20, 3);
 }
 
 function drawPlatform(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 96, 24);
-  ctx.fillStyle = '#b07a3c';
-  rounded(ctx, 0, 2, 96, 18, 5);
+  ctx.fillStyle = '#f2b06a';
+  ctx.strokeStyle = css(INK);
+  ctx.lineWidth = 2.5;
+  rounded(ctx, 1.25, 4.25, 93.5, 15.5, 4);
   ctx.fill();
-  ctx.fillStyle = '#d79a55';
-  ctx.fillRect(2, 3, 92, 5);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.fillRect(2, 17, 92, 3);
-  ctx.fillStyle = '#5d3d1c';
-  [10, 48, 86].forEach((x) => {
-    circle(ctx, x, 11, 2);
+  ctx.stroke();
+  // Arrows on the deck say "this one moves".
+  ctx.fillStyle = css(INK);
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(48 + side * 34, 12);
+    ctx.lineTo(48 + side * 26, 8);
+    ctx.lineTo(48 + side * 26, 16);
+    ctx.closePath();
     ctx.fill();
-  });
+  }
 }
 
 /* ------------------------------------------------------------------- items */
 
 function drawCoin(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 24, 24);
-  circle(ctx, 12, 12, 10);
-  ctx.fillStyle = '#c98a12';
+  circle(ctx, 12, 12, 9.6);
+  ctx.fillStyle = '#ffc92e';
   ctx.fill();
-  circle(ctx, 12, 12, 8);
-  ctx.fillStyle = '#ffd166';
+  ctx.fillStyle = css(INK);
+  rounded(ctx, 10.7, 7, 2.6, 10, 1.3);
   ctx.fill();
-  circle(ctx, 12, 12, 5);
-  ctx.fillStyle = '#f2b632';
-  ctx.fill();
-  ctx.fillStyle = '#fff3c4';
+}
+
+function drawLock(ctx: Ctx): void {
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.arc(9, 8, 3, Math.PI * 0.9, Math.PI * 1.7);
-  ctx.strokeStyle = '#fff3c4';
-  ctx.lineWidth = 2;
+  ctx.moveTo(7.6, 13);
+  ctx.lineTo(7.6, 9);
+  ctx.arc(12, 9, 4.4, Math.PI, 0);
+  ctx.lineTo(16.4, 13);
   ctx.stroke();
-  ctx.fillStyle = '#b8790a';
-  ctx.fillRect(11, 7, 2, 10);
+  ctx.fillStyle = '#ffc92e';
+  rounded(ctx, 5, 11.5, 14, 9.5, 2);
+  ctx.fill();
+  ctx.fillStyle = css(INK);
+  circle(ctx, 12, 16, 1.8);
+  ctx.fill();
 }
 
 function drawGoal(ctx: Ctx): void {
-  ctx.clearRect(0, 0, 32, 96);
-  // pole
-  ctx.fillStyle = '#b9c2cc';
-  ctx.fillRect(13, 6, 6, 90);
-  ctx.fillStyle = '#e8eef4';
-  ctx.fillRect(13, 6, 2, 90);
-  // ball on top
-  circle(ctx, 16, 6, 4);
-  ctx.fillStyle = '#ffd166';
+  ctx.fillStyle = '#ffffff';
+  rounded(ctx, 5, 4, 5, 96, 2.5);
   ctx.fill();
-  // flag
-  ctx.fillStyle = '#ef476f';
+  ctx.fillStyle = '#ff5d4a';
   ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(31, 18);
-  ctx.lineTo(19, 26);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#ff8ba5';
-  ctx.beginPath();
-  ctx.moveTo(19, 10);
-  ctx.lineTo(26, 14);
-  ctx.lineTo(19, 18);
+  ctx.moveTo(10, 7);
+  ctx.lineTo(30, 7);
+  ctx.lineTo(24, 16);
+  ctx.lineTo(30, 25);
+  ctx.lineTo(10, 25);
   ctx.closePath();
   ctx.fill();
 }
@@ -285,11 +220,8 @@ function drawWalker(ctx: Ctx): void {
   const frame = (ox: number, squash: number, footShift: number) => {
     const h = 18 + squash;
     const top = 30 - h;
-    ctx.fillStyle = '#8f5cf7';
+    ctx.fillStyle = '#ff5d73';
     rounded(ctx, ox + 6, top, 20, h, 8);
-    ctx.fill();
-    ctx.fillStyle = '#b58bff';
-    rounded(ctx, ox + 8, top + 2, 16, 7, 5);
     ctx.fill();
 
     // eyes
@@ -305,7 +237,7 @@ function drawWalker(ctx: Ctx): void {
     ctx.fill();
 
     // feet
-    ctx.fillStyle = '#4a2f99';
+    ctx.fillStyle = '#8f2440';
     rounded(ctx, ox + 7 + footShift, 27, 7, 4, 2);
     ctx.fill();
     rounded(ctx, ox + 18 - footShift, 27, 7, 4, 2);
@@ -420,12 +352,6 @@ function drawHero(ctx: Ctx): void {
       ctx.fill();
     }
 
-    // outline
-    ctx.strokeStyle = 'rgba(36, 26, 18, 0.55)';
-    ctx.lineWidth = 1;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.stroke();
-
     ctx.restore();
   };
 
@@ -435,16 +361,16 @@ function drawHero(ctx: Ctx): void {
 /* ------------------------------------------------------------------- entry */
 
 export function createGameTextures(scene: Phaser.Scene): void {
-  makeCanvas(scene, TEX.tileDirt, 32, 32, drawDirt);
-  makeCanvas(scene, TEX.tileGrass, 32, 32, drawGrassTop);
+  makeCanvas(scene, TEX.lock, 24, 24, inked(24, 24, drawLock));
   makeCanvas(scene, TEX.tileOneway, 32, 32, drawOneway);
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
-  makeCanvas(scene, TEX.spring, 32, 32, drawSpring);
+  makeCanvas(scene, TEX.spring, 32, 32, inked(32, 32, drawSpring));
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
-  makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
-  makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
-  makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
-  makeCanvas(scene, TEX.drone, 32, 32, (ctx) => {
+  makeCanvas(scene, TEX.coin, 24, 24, inked(24, 24, drawCoin));
+  makeCanvas(scene, TEX.goal, 32, 96, inked(32, 96, drawGoal));
+  makeCanvas(scene, TEX.npc, 32, 32, inked(32, 32, drawNpc));
+  makeCanvas(scene, TEX.walker, 64, 32, inked(64, 32, drawWalker));
+  const drone = inked(32, 32, (ctx) => {
     ctx.fillStyle = '#142336';
     ctx.fillRect(3, 9, 26, 14);
     ctx.fillStyle = '#a5b8d3';
@@ -459,7 +385,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
     ctx.fillRect(5, 22, 4, 3);
     ctx.fillRect(23, 22, 4, 3);
   });
-  makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
+  makeCanvas(scene, TEX.drone, 32, 32, drone);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);
     ctx.fillStyle = '#ffffff';
@@ -467,18 +393,14 @@ export function createGameTextures(scene: Phaser.Scene): void {
   });
 
   // Hero and walker are strips, so we slice them into frames manually.
-  makeCanvas(scene, TEX.hero, HERO_FRAME_SIZE * HERO_FRAME_COUNT, HERO_FRAME_SIZE, (ctx) => {
-    drawHero(ctx);
-  });
+  const heroWidth = HERO_FRAME_SIZE * HERO_FRAME_COUNT;
+  const hero = inked(heroWidth, HERO_FRAME_SIZE, drawHero);
+  makeCanvas(scene, TEX.hero, heroWidth, HERO_FRAME_SIZE, hero);
   addStripFrames(scene, TEX.hero, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
-  addStripFrames(scene, TEX.walker, 2, 32);
-}
+  const heroLarge = inked(heroWidth, HERO_FRAME_SIZE, drawHero, 0.9, 12);
+  makeCanvas(scene, TEX.heroLarge, heroWidth, HERO_FRAME_SIZE, heroLarge, 12);
+  addStripFrames(scene, TEX.heroLarge, HERO_FRAME_COUNT, HERO_FRAME_SIZE);
 
-function addStripFrames(scene: Phaser.Scene, key: string, count: number, size: number): void {
-  const texture = scene.textures.get(key);
-  if (texture.frameTotal > 1) return;
-  for (let i = 0; i < count; i++) {
-    texture.add(i, 0, i * size, 0, size, size);
-  }
+  addStripFrames(scene, TEX.walker, 2, 32);
 }

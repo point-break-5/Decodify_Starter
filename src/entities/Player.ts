@@ -13,6 +13,12 @@ export const PLAYER_ANIM = {
   hurt: 'player-hurt',
 } as const;
 
+/** Emitted on the player so the scene can add dust without owning movement. */
+export const PLAYER_EVENT = { jump: 'player-jumped', land: 'player-landed' } as const;
+
+/** Movement input is ignored this long after a hit, so knockback reads. */
+const HURT_LOCK_MS = 220;
+
 /**
  * The reference character controller.
  *
@@ -37,7 +43,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private buffer = 0;
   private jumpCutDone = true;
   private invulnUntil = 0;
+  private hurtUntil = 0;
   private facing = 1;
+  private wasOnGround = true;
+  private fallSpeed = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, spec: PlayerSpec) {
     super(scene, x, y, spec.texture, spec.anims.idle[0] ?? 0);
@@ -67,6 +76,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     const dt = Math.min(delta, 40) / 1000;
     const onGround = this.body.blocked.down;
+    const stunned = time < this.hurtUntil;
+
+    if (onGround && !this.wasOnGround) this.emit(PLAYER_EVENT.land, this.fallSpeed);
+    this.wasOnGround = onGround;
+    this.fallSpeed = Math.max(0, this.body.velocity.y);
 
     // Terminal velocity is enforced here so the tuning panel can change it.
     this.body.setMaxVelocity(TUNING.maxRun * 2.2, TUNING.maxFall);
@@ -77,10 +91,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     else this.buffer = Math.max(0, this.buffer - delta);
 
     // --- horizontal movement -------------------------------------------
-    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    const dir = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const target = dir * TUNING.maxRun;
     const accel = onGround ? (dir !== 0 ? TUNING.runAccel : TUNING.runDecel) : TUNING.airAccel;
-    this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
+    if (!stunned) this.body.setVelocityX(approach(this.body.velocity.x, target, accel * dt));
 
     if (dir !== 0) {
       this.facing = dir;
@@ -95,6 +109,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       if (groundedJump) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
         this.coyote = 0;
+        this.emit(PLAYER_EVENT.jump);
       }
 
       if (groundedJump || this.tryAirJump()) {
@@ -114,7 +129,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // --- animation -------------------------------------------------------
     const vx = Math.abs(this.body.velocity.x);
-    if (!onGround) {
+    if (stunned) {
+      this.play(PLAYER_ANIM.hurt, true);
+    } else if (!onGround) {
       this.play(this.body.velocity.y < 0 ? PLAYER_ANIM.jump : PLAYER_ANIM.fall, true);
     } else if (vx > 18) {
       this.play(PLAYER_ANIM.run, true);
@@ -143,9 +160,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     return false;
   }
 
+  /** Full launch whether or not jump is held, so a spring is always predictable. */
   springBounce(): void {
     this.body.setVelocityY(-TUNING.springVelocity);
-    this.jumpCutDone = false;
+    this.jumpCutDone = true;
   }
 
   /**
@@ -155,6 +173,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.dead || this.isInvulnerable(time)) return false;
 
     this.invulnUntil = time + TUNING.invulnMs;
+    this.hurtUntil = time + HURT_LOCK_MS;
+    this.jumpCutDone = true;
     const away = this.x < fromX ? -1 : 1;
     this.body.setVelocity(away * TUNING.knockbackX, -TUNING.knockbackY);
     this.play(PLAYER_ANIM.hurt, true);

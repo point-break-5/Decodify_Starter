@@ -32,6 +32,9 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
 
   protected abstract tick(time: number, delta: number): void;
 
+  /** Called when this enemy runs into another one. */
+  bump(_other: Enemy): void {}
+
   /** Stomped: flatten, fade, then remove. */
   kill(): void {
     if (!this.alive) return;

@@ -11,6 +11,7 @@ The game has four levels, three lives, coins, enemies, springs, moving platforms
 - **Lasers and checkpoints.** Beams switch between three seconds on and three seconds off, with flashing emitters before they activate. Pause freezes the cycle. In Signal Ascent, a fatal hit returns you to the checkpoint with one fewer life and restores the score and coins you had when you reached it.
 - **Drone behavior.** The drone patrols before the alarm, chases when it sees the player, and searches near the last known location. It follows authored waypoints and reroutes when a phase or laser blocks its path.
 - **Phase switches.** The matching platforms become solid until you step on the other pad. Each platform shows its letter and stays outlined when inactive. A HUD message, particles, and a two-note cue confirm the change. There are no additional keybindings.
+- **Look and feel.** A flat ink-and-paper style drawn in code: anything you can touch has an ink outline, scenery does not. Level cards show the real map, springs always launch fully, and restarting a level rolls back its coins and score. Screen shake and flashes respect the reduced-motion setting.
 - **Offline play.** All four levels work without an AI server, API key, or network access once the game is served locally.
 - **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The added levels, phase visuals, drone, and synthesized jump, switch, and alarm cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
 - **Fonts.** Fredoka and Nunito ship under the SIL Open Font License 1.1. [Fredoka license](public/fonts/fredoka-OFL.txt) · [Nunito license](public/fonts/nunito-OFL.txt)
@@ -38,7 +39,9 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
 | Jump | `Space`, `W`, `Z`, or Up |
-| Pause | `Esc` or `P` |
+| Drop through one-way and phase platforms | `S` or Down |
+| Menus | `W` / `S` or Up / Down, then `Enter` |
+| Pause (automatic when the window loses focus) | `Esc` or `P` |
 | Restart level | `R` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
