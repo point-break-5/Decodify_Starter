@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
+import { configureScreenCamera } from '@/core/rendering';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
@@ -26,6 +27,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(data: { levelId?: string }): void {
+    configureScreenCamera(this);
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
 
@@ -38,18 +40,19 @@ export class HudScene extends Phaser.Scene {
     this.add.image(30, 27, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud);
 
     this.coinsText = this.add
-      .text(48, 27, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ffe9a8' })
+      .text(48, 27, '', { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '18px', color: '#ffe9a8' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#dbe7ff' })
+      .text(136, 27, '', { fontFamily: GAME.MONO, resolution: GAME.RENDER_SCALE, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.add
       .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '17px',
         color: '#ffffff',
       })
@@ -58,13 +61,14 @@ export class HudScene extends Phaser.Scene {
       .setShadow(0, 2, '#00000088', 3);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, fontSize: '20px', color: '#ff8ba5' })
+      .text(GAME.WIDTH - 62, 27, '', { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '20px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
     this.add
       .text(GAME.WIDTH - 24, 27, '❚❚', {
         fontFamily: GAME.MONO,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '16px',
         color: '#ffffff',
       })
@@ -76,6 +80,7 @@ export class HudScene extends Phaser.Scene {
     this.toast = this.add
       .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '16px',
         color: '#ffffff',
         backgroundColor: '#0b1220cc',

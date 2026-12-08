@@ -8,6 +8,7 @@ import {
   saveTuningOverrides,
 } from '@/config/physics';
 import { bus } from '@/core/EventBus';
+import { cameraZoomOffset } from '@/core/rendering';
 
 /**
  * Live physics tuning panel. Toggle with `~`.
@@ -37,13 +38,15 @@ export class TuningPanel {
 
     this.text = scene.add.text(-width / 2 + 16, -height / 2 + 12, '', {
       fontFamily: GAME.MONO,
+      resolution: GAME.RENDER_SCALE,
       fontSize: '12px',
       color: '#dbe7ff',
       lineSpacing: 4,
     });
 
+    const offset = cameraZoomOffset(scene.cameras.main);
     this.container = scene.add
-      .container(x, y, [bg, this.text])
+      .container(x + offset.x, y + offset.y, [bg, this.text])
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay)
       .setVisible(false);

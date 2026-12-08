@@ -1,9 +1,11 @@
 /** Global game configuration. Change these and the whole game follows. */
 
 export const GAME = {
-  /** Internal render resolution. The canvas is scaled to fit the window. */
+  /** Logical scene dimensions. The canvas is scaled to fit the window. */
   WIDTH: 960,
   HEIGHT: 540,
+  /** Render pixels per logical unit. */
+  RENDER_SCALE: 2,
   /** Size of one tile, in pixels. */
   TILE_SIZE: 32,
   /** Physics steps per second. */

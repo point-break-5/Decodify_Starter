@@ -5,6 +5,7 @@ import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { createBackground } from '@/core/background';
 import { createGameTextures } from '@/core/textures';
+import { configureScreenCamera } from '@/core/rendering';
 import { PLAYER_SPEC } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 
@@ -83,6 +84,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    configureScreenCamera(this);
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -91,6 +93,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(centerX, 150, 'DECODIFY', {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '72px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -103,6 +106,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(centerX, 214, 'a platformer starter kit', {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '20px',
         color: '#eaf3ff',
       })
@@ -122,6 +126,7 @@ export class TitleScene extends Phaser.Scene {
     this.add
       .text(centerX, 392, 'Press ENTER or tap to play', {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '24px',
         color: '#ffd166',
       })
@@ -135,6 +140,7 @@ export class TitleScene extends Phaser.Scene {
         'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
         {
           fontFamily: GAME.MONO,
+          resolution: GAME.RENDER_SCALE,
           fontSize: '13px',
           color: '#dbe7ff',
         },
@@ -144,6 +150,7 @@ export class TitleScene extends Phaser.Scene {
     this.footer = this.add
       .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
         fontFamily: GAME.MONO,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '12px',
         color: '#c9d6e8',
       })

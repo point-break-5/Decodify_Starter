@@ -41,6 +41,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.label = scene.add
       .text(x, y + 19, this.npcName, {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '11px',
         color: '#dbe7ff',
       })
@@ -81,6 +82,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     const bubble = this.scene.add
       .text(this.x, this.y - 24, line, {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '12px',
         color: '#0d1117',
         backgroundColor: '#f4f8ff',

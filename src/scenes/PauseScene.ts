@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { configureScreenCamera } from '@/core/rendering';
 import { Button } from '@/ui/Button';
 import { input } from '@/systems/InputManager';
 
@@ -12,6 +13,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(data: { levelId?: string }): void {
+    configureScreenCamera(this);
     this.levelId = data.levelId ?? '1-1';
     input.clearTransient();
 
@@ -24,6 +26,7 @@ export class PauseScene extends Phaser.Scene {
     this.add
       .text(GAME.WIDTH / 2, 132, 'PAUSED', {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '52px',
         fontStyle: 'bold',
         color: '#ffffff',
@@ -43,6 +46,7 @@ export class PauseScene extends Phaser.Scene {
     this.add
       .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
         fontFamily: GAME.MONO,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '13px',
         color: '#c9d6e8',
       })

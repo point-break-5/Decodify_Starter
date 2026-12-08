@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { cameraZoomOffset } from '@/core/rendering';
 import type { Theme } from '@/types';
 
 /**
@@ -7,7 +8,8 @@ import type { Theme } from '@/types';
  * No textures, no assets. Swap in tile sprites if you want a richer look.
  */
 export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: number): void {
-  scene.cameras.main.setBackgroundColor(theme.sky);
+  const camera = scene.cameras.main.setBackgroundColor(theme.sky);
+  const offset = cameraZoomOffset(camera);
 
   // Sun / moon, pinned to the camera.
   const sun = scene.add
@@ -44,5 +46,9 @@ export function createBackground(scene: Phaser.Scene, theme: Theme, widthPx: num
     const y = 70 + ((seed = (seed * 7 + 5) % 11) / 11) * 110;
     clouds.fillEllipse(x, y, 150, 34);
     clouds.fillEllipse(x + 50, y - 12, 100, 30);
+  }
+
+  for (const layer of [sun, far, near, clouds]) {
+    layer.setPosition(offset.x * (1 - layer.scrollFactorX), offset.y * (1 - layer.scrollFactorY));
   }
 }

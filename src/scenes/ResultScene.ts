@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
 import { bus } from '@/core/EventBus';
+import { configureScreenCamera } from '@/core/rendering';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
@@ -16,6 +17,7 @@ export class ResultScene extends Phaser.Scene {
   }
 
   create(data: RunResult): void {
+    configureScreenCamera(this);
     this.result = data;
     const complete = data.outcome === 'complete';
     const level = getLevel(data.levelId);
@@ -30,6 +32,7 @@ export class ResultScene extends Phaser.Scene {
     this.add
       .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '54px',
         fontStyle: 'bold',
         color: complete ? '#b7f0c8' : '#ffb4b4',
@@ -42,6 +45,7 @@ export class ResultScene extends Phaser.Scene {
     this.add
       .text(GAME.WIDTH / 2, 172, level?.name ?? data.levelId, {
         fontFamily: GAME.FONT,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '20px',
         color: '#eaf3ff',
       })
@@ -59,6 +63,7 @@ export class ResultScene extends Phaser.Scene {
     this.add
       .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
         fontFamily: GAME.MONO,
+        resolution: GAME.RENDER_SCALE,
         fontSize: '17px',
         color: '#dbe7ff',
         align: 'center',
@@ -75,6 +80,7 @@ export class ResultScene extends Phaser.Scene {
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
             fontFamily: GAME.MONO,
+            resolution: GAME.RENDER_SCALE,
             fontSize: '13px',
             color: '#9fb4cc',
           },
@@ -104,7 +110,7 @@ export class ResultScene extends Phaser.Scene {
         complete && next
           ? 'ENTER  next      R  retry      ESC  level select'
           : 'ENTER / ESC  level select      R  retry',
-        { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
+        { fontFamily: GAME.MONO, resolution: GAME.RENDER_SCALE, fontSize: '12px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
