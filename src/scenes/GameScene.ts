@@ -183,6 +183,8 @@ export class GameScene extends Phaser.Scene {
       this.events.emit('phasechanged', this.phase);
       this.burst(pad.x, pad.y, PHASE_COLORS[this.phase], 10);
       bus.emit('toast', { text: `Phase ${this.phase} platforms are solid` });
+      const cue = `phase-${this.phase}`;
+      if (this.cache.audio.exists(cue)) this.sound.play(cue, { volume: 0.5 });
     });
 
     if (this.level.goal) {

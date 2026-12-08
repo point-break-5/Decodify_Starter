@@ -29,9 +29,8 @@ export class BootScene extends Phaser.Scene {
 /**
  * Preload: the place to load external files.
  *
- * The starter has none, so this scene is instant. It is still here because
- * every workshop participant eventually adds a sprite, and this is where it
- * goes. See docs/CHARACTERS.md for the full draw → export → load walkthrough.
+ * Load phase cues and any custom art before the title screen.
+ * See docs/CHARACTERS.md for the sprite workflow.
  */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -39,6 +38,9 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
+    this.load.audio('phase-A', 'audio/phase-a.wav');
+    this.load.audio('phase-B', 'audio/phase-b.wav');
+
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).
     // this.load.spritesheet('demo-hero', 'assets/demo-hero.png', {
