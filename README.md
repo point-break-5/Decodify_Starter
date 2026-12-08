@@ -2,7 +2,17 @@
 
 Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
 
-Two levels, three lives, coins, stompable enemies, springs, moving platforms, NPCs with dialogue, a level validator, and a live physics tuning panel already work out of the box. Every feature is either JSON data or a small module you can extend.
+The game has four levels, three lives, coins, enemies, springs, moving platforms, NPC dialogue, and a live physics tuning panel.
+
+## Preliminary submission
+
+- **1-3 Relay Crossing.** Learn to activate matching bridge platforms by stepping on the A and B pads on either side of two gaps.
+- **1-4 Signal Ascent.** Climb between stone landings, switching phases to open each leg of the ascent. Hold jump for height.
+- **Phase switches.** The matching platforms become solid until you step on the other pad. Each platform shows its letter and stays outlined when inactive. A HUD message, particles, and a two-note cue confirm the change. There are no additional keybindings.
+- **Offline play.** All four levels work without an AI server, API key, or network access once the game is served locally.
+- **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The two added levels, phase visuals, and synthesized switch cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
+
+Play from 1-1 to unlock each stage in order, or press **U** on Level Select and use **3** or **4** to open the new stages directly.
 
 ## Prerequisites and quickstart
 
@@ -31,7 +41,7 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
-Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+Touch devices get on-screen controls automatically. Phase changes play short cues in Relay Crossing and Signal Ascent.
 
 ## Hackathon rules and judging
 
@@ -54,7 +64,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 
 ## What is in the box
 
-- **1-1 "First Steps"** and **1-2 "The Toolkit"**, plus `_template.json` for new levels.
+- **1-1 "First Steps"**, **1-2 "The Toolkit"**, **1-3 "Relay Crossing"**, and **1-4 "Signal Ascent"**, plus `_template.json` for new levels.
 - **Procedural canvas art** in `src/core/textures.ts`, plus ready-to-load PNG examples in `public/assets/`.
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.

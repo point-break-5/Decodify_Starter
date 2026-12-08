@@ -1,7 +1,8 @@
 # Put your audio here
 
-The base game is **silent on purpose**. Sound is
-[challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice), an opt-in.
+The included `phase-a.wav` and `phase-b.wav` files are original synthesized cues
+for the phase pads in Relay Crossing and Signal Ascent. For more sound effects,
+see [challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice).
 
 Suggested files:
 
@@ -23,7 +24,7 @@ Keep files small, and guard playback so deleting this folder never breaks the
 game:
 
 ```ts
-if (scene.sound.get(key)) scene.sound.play(key, { volume: 0.6 });
+if (scene.cache.audio.exists(key)) scene.sound.play(key, { volume: 0.6 });
 ```
 
 Only use audio you can license. Record the source and license in
