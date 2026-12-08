@@ -10,7 +10,8 @@ export const GAME = {
   TILE_SIZE: 32,
   /** Physics steps per second. */
   FPS: 60,
-  FONT: '"Trebuchet MS", system-ui, sans-serif',
+  FONT: '"Nunito", system-ui, sans-serif',
+  DISPLAY_FONT: '"Fredoka", "Nunito", system-ui, sans-serif',
   MONO: 'ui-monospace, "Cascadia Mono", Menlo, monospace',
 } as const;
 

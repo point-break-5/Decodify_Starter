@@ -31,13 +31,11 @@ export class ResultScene extends Phaser.Scene {
 
     this.add
       .text(GAME.WIDTH / 2, 118, complete ? 'LEVEL COMPLETE' : 'GAME OVER', {
-        fontFamily: GAME.FONT,
+        fontFamily: GAME.DISPLAY_FONT,
         resolution: GAME.RENDER_SCALE,
-        fontSize: '54px',
+        fontSize: '58px',
         fontStyle: 'bold',
         color: complete ? '#b7f0c8' : '#ffb4b4',
-        stroke: '#0b1220',
-        strokeThickness: 8,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
@@ -52,25 +50,27 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
-    const lines = complete
-      ? [
-          `Coins collected   ${data.coins}`,
-          `Score             ${data.score}`,
-          `Lives remaining   ${data.lives}`,
-        ]
-      : [`Coins collected   ${data.coins}`, `Score             ${data.score}`];
+    const stats: [string, number][] = [
+      ['Coins collected', data.coins],
+      ['Score', data.score],
+    ];
+    if (complete) stats.push(['Lives remaining', data.lives]);
 
-    this.add
-      .text(GAME.WIDTH / 2, 236, lines.join('\n'), {
-        fontFamily: GAME.MONO,
+    const centerX = GAME.WIDTH / 2;
+    stats.forEach(([label, value], row) => {
+      const y = 237 + row * 30;
+      const style = {
+        fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
-        fontSize: '17px',
+        fontSize: '18px',
         color: '#dbe7ff',
-        align: 'center',
-        lineSpacing: 8,
-      })
-      .setOrigin(0.5, 0)
-      .setDepth(DEPTH.overlay);
+      };
+      this.add.text(centerX - 120, y, label, style).setOrigin(0, 0.5).setDepth(DEPTH.overlay);
+      this.add
+        .text(centerX + 120, y, String(value), { ...style, fontStyle: '700', color: '#ffffff' })
+        .setOrigin(1, 0.5)
+        .setDepth(DEPTH.overlay);
+    });
 
     if (complete && best) {
       this.add
@@ -79,7 +79,7 @@ export class ResultScene extends Phaser.Scene {
           316,
           `best on this level   ${best.coins} coins  ·  ${best.score} pts`,
           {
-            fontFamily: GAME.MONO,
+            fontFamily: GAME.FONT,
             resolution: GAME.RENDER_SCALE,
             fontSize: '13px',
             color: '#9fb4cc',
@@ -108,9 +108,9 @@ export class ResultScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 26,
         complete && next
-          ? 'ENTER  next      R  retry      ESC  level select'
-          : 'ENTER / ESC  level select      R  retry',
-        { fontFamily: GAME.MONO, resolution: GAME.RENDER_SCALE, fontSize: '12px', color: '#c9d6e8' },
+          ? 'Enter  Next    ·    R  Retry    ·    Esc  Level select'
+          : 'Enter / Esc  Level select    ·    R  Retry',
+        { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '14px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);

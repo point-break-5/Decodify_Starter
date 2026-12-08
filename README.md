@@ -11,6 +11,7 @@ The game has four levels, three lives, coins, enemies, springs, moving platforms
 - **Phase switches.** The matching platforms become solid until you step on the other pad. Each platform shows its letter and stays outlined when inactive. A HUD message, particles, and a two-note cue confirm the change. There are no additional keybindings.
 - **Offline play.** All four levels work without an AI server, API key, or network access once the game is served locally.
 - **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The two added levels, phase visuals, and synthesized switch cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
+- **Fonts.** Fredoka and Nunito ship under the SIL Open Font License 1.1. [Fredoka license](public/fonts/fredoka-OFL.txt) · [Nunito license](public/fonts/nunito-OFL.txt)
 
 Play from 1-1 to unlock each stage in order, or press **U** on Level Select and use **3** or **4** to open the new stages directly.
 

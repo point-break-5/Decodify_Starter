@@ -92,13 +92,13 @@ export class TitleScene extends Phaser.Scene {
 
     this.add
       .text(centerX, 150, 'DECODIFY', {
-        fontFamily: GAME.FONT,
+        fontFamily: GAME.DISPLAY_FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '72px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#1b2430',
-        strokeThickness: 10,
+        strokeThickness: 6,
       })
       .setOrigin(0.5)
       .setShadow(0, 6, '#00000055', 12);
@@ -139,7 +139,7 @@ export class TitleScene extends Phaser.Scene {
         444,
         'A / D or ← →   move        SPACE   jump        ESC   pause        ~   tuning',
         {
-          fontFamily: GAME.MONO,
+          fontFamily: GAME.FONT,
           resolution: GAME.RENDER_SCALE,
           fontSize: '13px',
           color: '#dbe7ff',
@@ -149,7 +149,7 @@ export class TitleScene extends Phaser.Scene {
 
     this.footer = this.add
       .text(centerX, GAME.HEIGHT - 28, 'Workshop build 0.1   ·   R resets saved progress', {
-        fontFamily: GAME.MONO,
+        fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '12px',
         color: '#c9d6e8',

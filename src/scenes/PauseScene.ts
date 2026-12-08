@@ -25,13 +25,13 @@ export class PauseScene extends Phaser.Scene {
 
     this.add
       .text(GAME.WIDTH / 2, 132, 'PAUSED', {
-        fontFamily: GAME.FONT,
+        fontFamily: GAME.DISPLAY_FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '52px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#0b1220',
-        strokeThickness: 8,
+        strokeThickness: 5,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
@@ -49,7 +49,7 @@ export class PauseScene extends Phaser.Scene {
 
     this.add
       .text(GAME.WIDTH / 2, 424, 'ESC / P  resume      R  restart      Q  quit', {
-        fontFamily: GAME.MONO,
+        fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '13px',
         color: '#c9d6e8',

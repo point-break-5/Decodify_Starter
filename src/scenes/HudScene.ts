@@ -45,7 +45,7 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(136, 27, '', { fontFamily: GAME.MONO, resolution: GAME.RENDER_SCALE, fontSize: '14px', color: '#dbe7ff' })
+      .text(136, 27, '', { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '14px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
@@ -67,7 +67,7 @@ export class HudScene extends Phaser.Scene {
 
     this.add
       .text(GAME.WIDTH - 24, 27, '❚❚', {
-        fontFamily: GAME.MONO,
+        fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '16px',
         color: '#ffffff',

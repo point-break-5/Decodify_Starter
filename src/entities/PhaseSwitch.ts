@@ -12,7 +12,7 @@ export class PhaseSwitch extends Phaser.GameObjects.Rectangle {
     scene.groups.phaseSwitches.add(this);
 
     const label = scene.add
-      .text(x, y + 4, phase, { fontFamily: GAME.MONO, resolution: GAME.RENDER_SCALE, fontSize: '15px', fontStyle: 'bold' })
+      .text(x, y + 4, phase, { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '15px', fontStyle: 'bold' })
       .setOrigin(0.5)
       .setDepth(DEPTH.items + 1);
 

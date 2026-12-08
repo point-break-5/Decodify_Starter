@@ -4,6 +4,7 @@ import '@/content';
 
 import { GAME } from '@/config/game';
 import { TUNING } from '@/config/physics';
+import { loadGameFonts } from '@/core/fonts';
 import { BootScene, PreloadScene, TitleScene } from '@/scenes/BootScene';
 import { GameScene } from '@/scenes/GameScene';
 import { HudScene } from '@/scenes/HudScene';
@@ -43,6 +44,7 @@ const config: Phaser.Types.Core.GameConfig = {
   ],
 };
 
+await loadGameFonts();
 const game = new Phaser.Game(config);
 
 declare global {

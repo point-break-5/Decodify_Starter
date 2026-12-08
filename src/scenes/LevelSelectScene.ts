@@ -35,13 +35,13 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.add
       .text(GAME.WIDTH / 2, 64, 'Choose a Level', {
-        fontFamily: GAME.FONT,
+        fontFamily: GAME.DISPLAY_FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '42px',
         fontStyle: 'bold',
         color: '#ffffff',
         stroke: '#1b2430',
-        strokeThickness: 8,
+        strokeThickness: 5,
       })
       .setOrigin(0.5);
 
@@ -58,7 +58,7 @@ export class LevelSelectScene extends Phaser.Scene {
     for (const world of WORLDS) {
       this.add
         .text(GAME.WIDTH / 2, 168 + worldIndex * 210, world.name, {
-          fontFamily: GAME.MONO,
+          fontFamily: GAME.FONT,
           resolution: GAME.RENDER_SCALE,
           fontSize: '14px',
           color: '#ffe9a8',
@@ -76,7 +76,7 @@ export class LevelSelectScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 34,
         '← →  select        ENTER  play        1-9  quick play        U  unlock all        ESC  back',
-        { fontFamily: GAME.MONO, resolution: GAME.RENDER_SCALE, fontSize: '13px', color: '#dbe7ff' },
+        { fontFamily: GAME.FONT, resolution: GAME.RENDER_SCALE, fontSize: '13px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
 
@@ -119,7 +119,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     const number = this.add
       .text(0, -height / 2 + 8, level.id, {
-        fontFamily: GAME.MONO,
+        fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '13px',
         color: '#9fb4cc',
@@ -140,7 +140,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const best = save.bestFor(level.id);
     const stats = this.add
       .text(0, 34, best ? `best  ${best.coins} coins  ·  ${best.score} pts` : 'not played yet', {
-        fontFamily: GAME.MONO,
+        fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '12px',
         color: '#b9c9dd',
