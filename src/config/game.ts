@@ -4,8 +4,6 @@ export const GAME = {
   /** Logical scene dimensions. The canvas is scaled to fit the window. */
   WIDTH: 960,
   HEIGHT: 540,
-  /** Space for HUD messages below the gameplay viewport. */
-  TOAST_HEIGHT: 52,
   /** Render pixels per logical unit. */
   RENDER_SCALE: 2,
   /** Size of one tile, in pixels. */
