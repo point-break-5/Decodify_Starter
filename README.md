@@ -1,15 +1,31 @@
-# Decodify: Decode December Online Preliminary Starter
+# Decodify
 
-Decodify is a 2D Phaser 3 + TypeScript platformer starter kit for the **Decode December: Online Preliminary Hackathon** (5 hours, top 50 teams qualify for the Onsite Final).
+A 2D platformer built with Phaser 3 and TypeScript for the **Decode December: Online Preliminary Hackathon**. Cross four levels of phase platforms, timed lasers, and a drone that hunts you, with Bit, an AI companion, at your side.
 
-The game has four levels, three lives, coins, enemies, springs, moving platforms, NPC dialogue, and a live physics tuning panel.
+**Play online:** https://decodify-ecru.vercel.app
 
-## Preliminary submission
+## Instructions for judges
+
+1. Install **Node 22.12 or newer**, then run:
+
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+2. Open the printed URL and press **Enter** twice to start level 1-1.
+3. To open any level at once, press **U** on Level Select, then **1** to **4**.
+4. In a level, press **E** to call Bit. Press **G** on Level Select for an AI-directed level.
+5. **Live AI:** use the online link. The label at the top left changes from "Mission" to "AI mission" when the model replies. The free model can be busy.
+6. **Offline AI:** run locally with no setup, or disconnect the network after the online game loads. Every level still works.
+7. Run `npm run check` to verify the submission.
+
+## What we added
 
 - **1-3 Relay Crossing.** Collect two relay cores to unlock the exit. Switch phases to reach the upper core, then cross staggered laser banks using the stone landing between them.
 - **1-4 Signal Ascent.** Reach the checkpoint to trigger a drone pursuit. Choose the lower laser route or the upper phase-platform shortcut, climb past two staggered beams, and cross the roof to escape.
 - **Lasers and checkpoints.** Beams switch between three seconds on and three seconds off, with flashing emitters before they activate. Pause freezes the cycle. In Signal Ascent, a fatal hit returns you to the checkpoint with one fewer life and restores the score and coins you had when you reached it.
-- **Drone behavior.** The drone patrols before the alarm, chases when it sees the player, and searches near the last known location. It follows authored waypoints and reroutes when a phase or laser blocks its path.
+- **Drone AI (level 1-4).** This is built-in game AI and needs no language model. The drone patrols before the alarm, chases when it sees the player, and searches near the last known location. It follows authored waypoints and reroutes when a phase or laser blocks its path.
 - **Phase switches.** The matching platforms become solid until you step on the other pad. Each platform shows its letter and stays outlined when inactive. A HUD message, particles, and a two-note cue confirm the change. There are no additional keybindings.
 - **Look and feel.** A low-poly meadow world drawn entirely in code, shared by the menus, level cards, and backdrops, with a toolkit robot as the hero. Distant scenery fades into the sky so the ground stays easy to read. Springs always launch fully, and restarting a level rolls back its coins and score. Screen shake and flashes respect the reduced-motion setting.
 - **Bit, the AI companion (bonus track).** Bit flies beside you in every level. When you enter, a language model reads the level and how your last one went, then plans a mission, a rescue power, and the lines Bit and the Keeper say. Press **E** or click Bit for help: a shield that absorbs a hit, a slow glide, or a coin magnet. Dying twice in the same spot brings help automatically.
@@ -21,8 +37,6 @@ The game has four levels, three lives, coins, enemies, springs, moving platforms
 - **Offline play.** All four levels work without an AI server, API key, or network access once the game is served locally.
 - **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The added levels, phase visuals, drone, and synthesized jump, coin, stomp, hurt, win, switch, and alarm cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
 - **Fonts.** Fredoka and Nunito ship under the SIL Open Font License 1.1. [Fredoka license](public/fonts/fredoka-OFL.txt) · [Nunito license](public/fonts/nunito-OFL.txt)
-
-**Play online:** https://decodify-ecru.vercel.app
 
 Play from 1-1 to unlock each stage in order, or press **U** on Level Select and use **3** or **4** to open the new stages directly.
 
@@ -87,7 +101,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 - **Live tuning panel** (`~`) to adjust gravity, jump height, and acceleration during play.
 - **Level validator** (`npm run validate`) checking ragged maps, unknown legend characters, spawns inside walls, and missing goals.
 - **Unit and E2E tests** via Vitest and Playwright (`tests/`).
-- **Optional AI seam** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
+- **AI client** in `src/ai/client.ts` (`ask`, `askJson`, `askLines`, `25 s` timeout) wired through Vite's `/llm` dev proxy for FreeLLMAPI or any OpenAI-compatible `/v1` endpoint. Read [docs/AI.md](docs/AI.md) before using it.
 
 ## Project map
 
@@ -95,7 +109,7 @@ A strong non-AI game competes at full 100% weight. If you add AI, the game must 
 src/
   main.ts                 Phaser config + scene list
   types.ts                shared, Phaser-free data types
-  ai/client.ts            optional OpenAI-compatible client (unused by default)
+  ai/client.ts            OpenAI-compatible client used by Bit and the AI level
   config/                 game size, depth, physics tuning, themes
   core/                   event bus, entity registry, procedural art, animations
   content/                hero spec + custom entity registrations
