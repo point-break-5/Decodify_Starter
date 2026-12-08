@@ -1,6 +1,7 @@
 import { registerEntity } from '@/core/Registry';
 import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
+import { Laser } from '@/entities/Laser';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { Npc } from '@/entities/Npc';
 import { PhasePlatform } from '@/entities/PhasePlatform';
@@ -93,3 +94,17 @@ registerEntity('switch.phase', (scene, spec) => {
  */
 
 // Nothing else needed: importing this file runs the registrations.
+
+registerEntity(
+  'hazard.laser',
+  (scene, spec) =>
+    new Laser(
+      scene,
+      spec.x,
+      spec.y,
+      Number(spec.length ?? 4) * scene.level.tileSize,
+      spec.axis !== 'horizontal',
+      Number(spec.offset ?? 0),
+      String(spec.bank ?? ''),
+    ),
+);
