@@ -27,6 +27,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.cards = [];
     const theme = resolveTheme('meadow');
     createBackground(this, theme, GAME.WIDTH);
 
@@ -98,9 +99,13 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 230;
+    const gap = 24;
+    const availableWidth = GAME.WIDTH - 64;
+    const width = Math.min(
+      230,
+      (availableWidth - (world.levels.length - 1) * gap) / world.levels.length,
+    );
     const height = 168;
-    const gap = 34;
     const total = world.levels.length * width + (world.levels.length - 1) * gap;
     const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
 
