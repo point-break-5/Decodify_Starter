@@ -1,7 +1,8 @@
 # Put your audio here
 
 The included `phase-a.wav` and `phase-b.wav` files are original synthesized cues
-for the phase pads in Relay Crossing and Signal Ascent. For more sound effects,
+for the phase pads in Relay Crossing and Signal Ascent. The synthesized
+`drone-alarm.wav` cue plays when the Signal Ascent drone is released. For more sound effects,
 see [challenge 11](../docs/CHALLENGES.md#challenge-11--give-it-a-voice).
 
 Suggested files:

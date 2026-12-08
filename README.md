@@ -6,11 +6,13 @@ The game has four levels, three lives, coins, enemies, springs, moving platforms
 
 ## Preliminary submission
 
-- **1-3 Relay Crossing.** Learn to activate matching bridge platforms by stepping on the A and B pads on either side of two gaps.
-- **1-4 Signal Ascent.** Climb between stone landings, switching phases to open each leg of the ascent. Hold jump for height.
+- **1-3 Relay Crossing.** Collect two relay cores to unlock the exit. Switch phases to reach the upper core, then cross staggered laser banks using the stone landing between them.
+- **1-4 Signal Ascent.** Reach the checkpoint to trigger a drone pursuit. Choose the lower laser route or the upper phase-platform shortcut, climb past two staggered beams, and cross the roof to escape.
+- **Lasers and checkpoints.** Beams switch between three seconds on and three seconds off, with flashing emitters before they activate. Pause freezes the cycle. In Signal Ascent, a fatal hit returns you to the checkpoint with one fewer life and restores the score and coins you had when you reached it.
+- **Drone behavior.** The drone patrols before the alarm, chases when it sees the player, and searches near the last known location. It follows authored waypoints and reroutes when a phase or laser blocks its path.
 - **Phase switches.** The matching platforms become solid until you step on the other pad. Each platform shows its letter and stays outlined when inactive. A HUD message, particles, and a two-note cue confirm the change. There are no additional keybindings.
 - **Offline play.** All four levels work without an AI server, API key, or network access once the game is served locally.
-- **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The two added levels, phase visuals, and synthesized switch cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
+- **Credits.** The original two levels and procedural artwork come from the Forkship Decodify starter. The added levels, phase visuals, drone, and synthesized switch and alarm cues were created for this entry. The project uses Phaser 3, TypeScript, Vite, Vitest, and Playwright.
 - **Fonts.** Fredoka and Nunito ship under the SIL Open Font License 1.1. [Fredoka license](public/fonts/fredoka-OFL.txt) · [Nunito license](public/fonts/nunito-OFL.txt)
 
 Play from 1-1 to unlock each stage in order, or press **U** on Level Select and use **3** or **4** to open the new stages directly.

@@ -140,6 +140,22 @@ passed through untouched — that is how each type gets its own options.
 | `npc.keeper`      | `name`, `lines[]`   | Friendly NPC. Bumps into them to read dialogue.      |
 | `platform.moving` | `dx`, `dy`, `speed` | Glides back and forth. `dx`/`dy` are in tiles.       |
 
+### Relay Crossing and Signal Ascent objects
+
+| Type | Extra fields | Behaviour |
+| --- | --- | --- |
+| `hazard.laser` | `axis`, `length`, `offset`, `bank` | Beam centred on the object. Axis defaults to vertical. Length is in tiles and offset is in milliseconds. |
+| `relay.core` | — | Worth 100 points. Collect all cores in the level to open the exit. |
+| `checkpoint` | — | Saves the active phase, coins, and score for the next respawn. |
+| `enemy.drone` | `waypoints`, `links`, `refuges` | Patrols the first two waypoints and begins pursuing the player after a checkpoint activates. |
+
+Set a laser's `offset` to `3000` to stagger it against a bank with the default
+offset of zero. The optional `bank` identifier lets drone links refer to a beam.
+Drone waypoints are tile coordinates such as `{ "x": 43, "y": 16 }`. Links use
+zero-based waypoint indices with `from` and `to`, plus optional `phase` and
+`bank` restrictions. Each optional refuge is a rectangle in tile units, given
+as `x`, `y`, `width`, and `height`. The drone loses sight of the player inside it.
+
 Example with options:
 
 ```json
