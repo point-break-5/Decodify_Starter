@@ -30,7 +30,7 @@ export class BootScene extends Phaser.Scene {
 /**
  * Preload: the place to load external files.
  *
- * Load phase cues and any custom art before the title screen.
+ * Load sound cues and any custom art before the title screen.
  * See docs/CHARACTERS.md for the sprite workflow.
  */
 export class PreloadScene extends Phaser.Scene {
@@ -49,6 +49,7 @@ export class PreloadScene extends Phaser.Scene {
       this.load.off(Phaser.Loader.Events.FILE_COMPLETE, preservePixelArt);
     });
 
+    this.load.audio('jump', 'audio/jump.wav');
     this.load.audio('phase-A', 'audio/phase-a.wav');
     this.load.audio('phase-B', 'audio/phase-b.wav');
     this.load.audio('drone-alarm', 'audio/drone-alarm.wav');

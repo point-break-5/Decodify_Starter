@@ -91,14 +91,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     // A grounded jump wins. If there is no coyote time left, the subclass gets
     // a chance to spend the press on an air jump instead.
     if (this.buffer > 0) {
-      if (this.coyote > 0) {
+      const groundedJump = this.coyote > 0;
+      if (groundedJump) {
         this.body.setVelocityY(-TUNING.jumpVelocity);
-        this.buffer = 0;
         this.coyote = 0;
-        this.jumpCutDone = false;
-      } else if (this.tryAirJump()) {
+      }
+
+      if (groundedJump || this.tryAirJump()) {
         this.buffer = 0;
         this.jumpCutDone = false;
+        if (this.scene.cache.audio.exists('jump')) {
+          this.scene.sound.play('jump', { volume: 0.45 });
+        }
       }
     }
 
