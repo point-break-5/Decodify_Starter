@@ -5,6 +5,10 @@ import { Goal } from '@/entities/Goal';
 import { Laser } from '@/entities/Laser';
 import { MovingPlatform } from '@/entities/MovingPlatform';
 import { RelayCore } from '@/entities/RelayCore';
+import Phaser from 'phaser';
+import { PursuitDrone } from '@/entities/PursuitDrone';
+import type { DroneLink } from '@/systems/droneRoute';
+import type { TilePoint } from '@/types';
 import { Npc } from '@/entities/Npc';
 import { PhasePlatform } from '@/entities/PhasePlatform';
 import { PhaseSwitch } from '@/entities/PhaseSwitch';
@@ -77,7 +81,11 @@ registerEntity('switch.phase', (scene, spec) => {
 /**
  * A second NPC type. Copy this pattern for your own characters.
  *
- *   import { Npc } from '@/entities/Npc';
+ *   import Phaser from 'phaser';
+import { PursuitDrone } from '@/entities/PursuitDrone';
+import type { DroneLink } from '@/systems/droneRoute';
+import type { TilePoint } from '@/types';
+import { Npc } from '@/entities/Npc';
  *
  *   registerEntity('npc.smith', (scene, spec) =>
  *     new Npc(scene, spec.x, spec.y, {
@@ -114,3 +122,22 @@ registerEntity(
       String(spec.bank ?? ''),
     ),
 );
+
+registerEntity('enemy.drone', (scene, spec) => {
+  const rawPoints = (spec.waypoints ?? []) as TilePoint[];
+  const rawLinks = (spec.links ?? []) as DroneLink[];
+  const points = rawPoints.map(({ x, y }) => scene.level.tileToWorld(x, y));
+  const links = rawLinks.filter(({ from, to }) => points[from] && points[to]);
+  const hideouts = (spec.refuges ?? []) as {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }[];
+  const tileSize = scene.level.tileSize;
+  const refuges = hideouts.map(
+    ({ x, y, width, height }) =>
+      new Phaser.Geom.Rectangle(x * tileSize, y * tileSize, width * tileSize, height * tileSize),
+  );
+  return new PursuitDrone(scene, spec.x, spec.y, points, links, refuges);
+});

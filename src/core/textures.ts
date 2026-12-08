@@ -18,6 +18,7 @@ export const TEX = {
   hero: 'hero',
   walker: 'walker',
   npc: 'npc',
+  drone: 'drone',
   coin: 'coin',
   goal: 'goal',
   spring: 'spring',
@@ -443,6 +444,21 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.coin, 24, 24, drawCoin);
   makeCanvas(scene, TEX.goal, 32, 96, drawGoal);
   makeCanvas(scene, TEX.npc, 32, 32, drawNpc);
+  makeCanvas(scene, TEX.drone, 32, 32, (ctx) => {
+    ctx.fillStyle = '#142336';
+    ctx.fillRect(3, 9, 26, 14);
+    ctx.fillStyle = '#a5b8d3';
+    ctx.fillRect(8, 10, 16, 12);
+    ctx.fillRect(1, 7, 7, 4);
+    ctx.fillRect(24, 7, 7, 4);
+    ctx.fillStyle = '#293e58';
+    ctx.fillRect(11, 12, 12, 8);
+    ctx.fillStyle = '#fff2cf';
+    ctx.fillRect(15, 14, 6, 4);
+    ctx.fillStyle = '#59cce6';
+    ctx.fillRect(5, 22, 4, 3);
+    ctx.fillRect(23, 22, 4, 3);
+  });
   makeCanvas(scene, TEX.walker, 64, 32, drawWalker);
   makeCanvas(scene, TEX.particle, 8, 8, (ctx) => {
     circle(ctx, 4, 4, 4);

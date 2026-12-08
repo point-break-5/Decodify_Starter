@@ -293,3 +293,56 @@ test('Signal Ascent resets at the checkpoint after a laser hit', async ({ page }
     );
   });
 });
+
+test('Signal Ascent releases the drone and routes it to the roof', async ({ page }) => {
+  await openCustomLevel(page, 4);
+  const readDrone = () =>
+    page.evaluate(() => {
+      const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+      const drone =
+        scene.groups.pursuers.getChildren()[0] as import('../../src/entities/PursuitDrone').PursuitDrone;
+      return { mode: drone.mode, x: drone.x, y: drone.y, dangerous: drone.body.enable };
+    });
+  expect(await readDrone()).toMatchObject({ mode: 'patrol', dangerous: false });
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const marker = scene.groups.checkpoints.getChildren()[0] as Phaser.GameObjects.Rectangle;
+    scene.player.body.reset(marker.x, marker.y);
+  });
+  await expect.poll(readDrone).toMatchObject({ mode: 'alert', dangerous: false });
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const pad = scene.level.tileToWorld(39, 17);
+    scene.player.body.reset(pad.x, pad.y);
+  });
+  await page.waitForFunction(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    return scene.phase === 'B';
+  });
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const landing = scene.level.tileToWorld(55, 16);
+    scene.player.body.reset(landing.x, landing.y);
+  });
+  await expect
+    .poll(readDrone, { timeout: 12_000, intervals: [100] })
+    .toMatchObject({ mode: 'chase', dangerous: false });
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const shelter = scene.level.tileToWorld(63, 15);
+    scene.player.body.reset(shelter.x, shelter.y);
+  });
+  await expect.poll(readDrone).toMatchObject({ mode: 'search' });
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const roof = scene.level.tileToWorld(98, 5);
+    scene.player.body.reset(roof.x, roof.y);
+  });
+
+  await expect.poll(async () => (await readDrone()).x, { timeout: 30_000 }).toBeGreaterThan(2976);
+  expect(await readDrone()).toMatchObject({ dangerous: true });
+});

@@ -51,6 +51,7 @@ export class PreloadScene extends Phaser.Scene {
 
     this.load.audio('phase-A', 'audio/phase-a.wav');
     this.load.audio('phase-B', 'audio/phase-b.wav');
+    this.load.audio('drone-alarm', 'audio/drone-alarm.wav');
 
     // Ready-made examples live in public/assets/demo-*.png. Uncomment to try
     // them before drawing your own (see docs/CHARACTERS.md).

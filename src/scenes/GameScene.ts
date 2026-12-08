@@ -15,6 +15,7 @@ import { PHASE_COLORS, type Phase } from '@/entities/PhasePlatform';
 import type { PhaseSwitch } from '@/entities/PhaseSwitch';
 import { CORE_COLOR, type RelayCore } from '@/entities/RelayCore';
 import type { Player } from '@/entities/Player';
+import type { PursuitDrone } from '@/entities/PursuitDrone';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
@@ -29,6 +30,7 @@ export interface WorldGroups {
   cores: Phaser.Physics.Arcade.StaticGroup;
   checkpoints: Phaser.Physics.Arcade.StaticGroup;
   enemies: Phaser.Physics.Arcade.Group;
+  pursuers: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
   hazards: Phaser.Physics.Arcade.StaticGroup;
@@ -112,6 +114,7 @@ export class GameScene extends Phaser.Scene {
       checkpoints: this.physics.add.staticGroup(),
       coins: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
+      pursuers: this.physics.add.group({ allowGravity: false }),
       npcs: this.physics.add.staticGroup(),
       springs: this.physics.add.staticGroup(),
       hazards: this.physics.add.staticGroup(),
@@ -213,6 +216,11 @@ export class GameScene extends Phaser.Scene {
       this.handleEnemy(object as Enemy);
     });
 
+    this.physics.add.overlap(this.player, this.groups.pursuers, (_p, enemy) => {
+      const drone = enemy as PursuitDrone;
+      if (this.hurtPlayer(drone.x)) drone.stagger();
+    });
+
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
       this.killPlayer();
     });
@@ -307,9 +315,14 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (!player.hurt(enemy.x, this.time.now)) return;
-    this.burst(player.x, player.y, 0xff6b6b, 5);
+    this.hurtPlayer(enemy.x);
+  }
+
+  private hurtPlayer(fromX: number): boolean {
+    if (this.finished || this.dying || !this.player.hurt(fromX, this.time.now)) return false;
+    this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
     if (!gameState.loseLife()) this.gameOver();
+    return true;
   }
 
   private handleSpring(spring: Spring): void {
