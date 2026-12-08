@@ -77,16 +77,19 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
+    this.add
+      .rectangle(0, GAME.HEIGHT, GAME.WIDTH, GAME.TOAST_HEIGHT, 0x0b1220)
+      .setOrigin(0)
+      .setDepth(DEPTH.hud - 1);
+
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT + GAME.TOAST_HEIGHT / 2, '', {
         fontFamily: GAME.FONT,
         resolution: GAME.RENDER_SCALE,
         fontSize: '16px',
         color: '#ffffff',
-        backgroundColor: '#0b1220cc',
-        padding: { x: 14, y: 8 },
         align: 'center',
-        wordWrap: { width: 620 },
+        wordWrap: { width: GAME.WIDTH - 48 },
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)

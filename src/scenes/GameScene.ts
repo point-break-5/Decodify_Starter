@@ -78,7 +78,9 @@ export class GameScene extends Phaser.Scene {
 
     this.physics.world.gravity.y = TUNING.gravity;
 
-    this.cameras.main.setZoom(GAME.RENDER_SCALE);
+    this.cameras.main
+      .setSize(GAME.WIDTH * GAME.RENDER_SCALE, GAME.HEIGHT * GAME.RENDER_SCALE)
+      .setZoom(GAME.RENDER_SCALE);
     const theme = resolveTheme(def.theme);
     createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
 

@@ -15,7 +15,7 @@ const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game',
   width: GAME.WIDTH * GAME.RENDER_SCALE,
-  height: GAME.HEIGHT * GAME.RENDER_SCALE,
+  height: (GAME.HEIGHT + GAME.TOAST_HEIGHT) * GAME.RENDER_SCALE,
   backgroundColor: '#0d1117',
   pixelArt: true,
   roundPixels: true,
