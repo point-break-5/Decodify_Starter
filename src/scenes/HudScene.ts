@@ -92,6 +92,23 @@ export class HudScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    const numCores = level?.objects?.filter((spec) => spec.type === 'relay.core').length ?? 0;
+    if (numCores > 0) {
+      const cores = this.add
+        .text(GAME.WIDTH / 2, 39, `Cores 0/${numCores}`, {
+          fontFamily: GAME.FONT,
+          resolution: GAME.TEXT_RESOLUTION,
+          fontSize: '13px',
+          fontStyle: '700',
+          color: '#8affd8',
+        })
+        .setOrigin(0.5)
+        .setDepth(DEPTH.hud);
+      this.unsubscribers.push(
+        bus.on('cores:changed', ({ collected, total }) => cores.setText(`Cores ${collected}/${total}`)),
+      );
+    }
+
     this.refreshStats();
 
     this.unsubscribers.push(

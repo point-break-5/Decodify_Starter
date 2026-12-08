@@ -3,6 +3,7 @@ import { Coin } from '@/entities/Coin';
 import { Goal } from '@/entities/Goal';
 import { Laser } from '@/entities/Laser';
 import { MovingPlatform } from '@/entities/MovingPlatform';
+import { RelayCore } from '@/entities/RelayCore';
 import { Npc } from '@/entities/Npc';
 import { PhasePlatform } from '@/entities/PhasePlatform';
 import { PhaseSwitch } from '@/entities/PhaseSwitch';
@@ -23,6 +24,8 @@ import { Walker } from '@/entities/enemies/Walker';
  */
 
 /* ------------------------------------------------------------ built-ins */
+
+registerEntity('relay.core', (scene, spec) => new RelayCore(scene, spec.x, spec.y));
 
 registerEntity('coin', (scene, spec) => new Coin(scene, spec.x, spec.y));
 

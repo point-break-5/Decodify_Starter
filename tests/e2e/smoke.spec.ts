@@ -83,14 +83,15 @@ test('the floating deck blocks jumps from underneath and supports landings', asy
     scene.physics.world.on('worldstep', observeJump);
   });
 
-  const playerPosition = () => page.evaluate(() => {
-    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
-    return {
-      bottom: scene.player.body.bottom,
-      grounded: scene.player.body.blocked.down,
-      ceilingHitY: scene.data.get('ceilingHitY'),
-    };
-  });
+  const playerPosition = () =>
+    page.evaluate(() => {
+      const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+      return {
+        bottom: scene.player.body.bottom,
+        grounded: scene.player.body.blocked.down,
+        ceilingHitY: scene.data.get('ceilingHitY'),
+      };
+    });
   await expect.poll(playerPosition).toMatchObject({ bottom: 480, grounded: true });
   await page.keyboard.down('Space');
   try {
@@ -157,18 +158,23 @@ test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('Relay Crossing swaps platform collisions and resets to phase A', async ({ page }) => {
-  const errors = collectErrors(page);
+async function openCustomLevel(page: Page, number: 3 | 4): Promise<void> {
   await bootToTitle(page);
   await page.keyboard.press('Enter');
   await expect.poll(() => activeScenes(page)).toContain('LevelSelect');
   await page.keyboard.press('u');
-  await page.waitForFunction(() => {
+  await page.waitForFunction((number) => {
     const game = (window as { __DECODIFY__?: any }).__DECODIFY__;
     const menu = game.scene.getScene('LevelSelect');
-    return menu.cards[2]?.level.id === '1-3' && !menu.cards[2].locked;
-  });
-  await page.keyboard.press('3');
+    return menu.cards[number - 1]?.locked === false;
+  }, number);
+  await page.keyboard.press(String(number));
+  await expect.poll(() => activeScenes(page)).toContain('Hud');
+}
+
+test('Relay Crossing swaps platform collisions and resets to phase A', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openCustomLevel(page, 3);
 
   const phaseState = () =>
     page.evaluate(() => {
@@ -184,7 +190,11 @@ test('Relay Crossing swaps platform collisions and resets to phase A', async ({ 
           .map((platform: { body: { enable: boolean } }) => platform.body.enable),
       };
     });
-  const initial = { level: '1-3', phase: 'A', platforms: [false, false, true, true] };
+  const initial = {
+    level: '1-3',
+    phase: 'A',
+    platforms: [false, false, true, true, true, true, true],
+  };
   await expect.poll(phaseState).toEqual(initial);
 
   await page.keyboard.down('ArrowRight');
@@ -192,7 +202,7 @@ test('Relay Crossing swaps platform collisions and resets to phase A', async ({ 
     await expect.poll(phaseState).toEqual({
       level: '1-3',
       phase: 'B',
-      platforms: [true, true, false, false],
+      platforms: [true, true, false, false, false, false, false],
     });
   } finally {
     await page.keyboard.up('ArrowRight');
@@ -201,4 +211,32 @@ test('Relay Crossing swaps platform collisions and resets to phase A', async ({ 
   await page.keyboard.press('r');
   await expect.poll(phaseState).toEqual(initial);
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('Relay Crossing requires both cores before the exit opens', async ({ page }) => {
+  await openCustomLevel(page, 3);
+  const visit = (target: 'goal' | 'core') =>
+    page.evaluate(async (target) => {
+      const game = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+      const item =
+        target === 'goal'
+          ? game.level.goal!
+          : (game.groups.cores.getChildren()[0] as Phaser.GameObjects.Rectangle);
+      game.player.body.reset(item.x, item.y - (target === 'goal' ? 30 : 0));
+      await new Promise<void>((resolve) => game.physics.world.once('worldstep', () => resolve()));
+      return game.player.body.enable;
+    }, target);
+  const cores = () =>
+    page.evaluate(() => {
+      const game = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+      return game.groups.cores.getLength();
+    });
+
+  expect(await visit('goal')).toBe(true);
+  await visit('core');
+  await expect.poll(cores).toBe(1);
+  await visit('core');
+  await expect.poll(cores).toBe(0);
+  await visit('goal');
+  await expect.poll(() => activeScenes(page)).toContain('Result');
 });

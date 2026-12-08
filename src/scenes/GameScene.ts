@@ -12,6 +12,7 @@ import type { MovingPlatform } from '@/entities/MovingPlatform';
 import type { Npc } from '@/entities/Npc';
 import { PHASE_COLORS, type Phase } from '@/entities/PhasePlatform';
 import type { PhaseSwitch } from '@/entities/PhaseSwitch';
+import { CORE_COLOR, type RelayCore } from '@/entities/RelayCore';
 import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
@@ -24,6 +25,7 @@ import type { LevelDef, RunResult } from '@/types';
 
 export interface WorldGroups {
   coins: Phaser.Physics.Arcade.Group;
+  cores: Phaser.Physics.Arcade.StaticGroup;
   enemies: Phaser.Physics.Arcade.Group;
   npcs: Phaser.Physics.Arcade.StaticGroup;
   springs: Phaser.Physics.Arcade.StaticGroup;
@@ -51,6 +53,7 @@ export class GameScene extends Phaser.Scene {
   phase: Phase = 'A';
 
   private finished = false;
+  private coreTotal = 0;
   private dying = false;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
@@ -83,6 +86,7 @@ export class GameScene extends Phaser.Scene {
     createBackground(this, theme, (def.map[0]?.length ?? 0) * GAME.TILE_SIZE);
 
     this.groups = {
+      cores: this.physics.add.staticGroup(),
       coins: this.physics.add.group({ allowGravity: false }),
       enemies: this.physics.add.group(),
       npcs: this.physics.add.staticGroup(),
@@ -94,6 +98,8 @@ export class GameScene extends Phaser.Scene {
 
     this.level = new LevelManager(this, def);
     this.level.build();
+    this.coreTotal = this.groups.cores.getLength();
+    this.refreshCoreProgress();
 
     const spawn = this.level.tileToWorld(def.playerStart.x, def.playerStart.y);
     this.player = createPlayer(this, spawn.x, spawn.y);
@@ -161,6 +167,15 @@ export class GameScene extends Phaser.Scene {
       this.handleCoin(object as Coin);
     });
 
+    this.physics.add.overlap(this.player, this.groups.cores, (_p, object) => {
+      if (this.finished || this.dying) return;
+      const core = object as RelayCore;
+      this.burst(core.x, core.y, CORE_COLOR, 12);
+      core.destroy();
+      gameState.addScore(100);
+      this.refreshCoreProgress();
+    });
+
     this.physics.add.overlap(this.player, this.groups.enemies, (_p, object) => {
       this.handleEnemy(object as Enemy);
     });
@@ -190,7 +205,7 @@ export class GameScene extends Phaser.Scene {
 
     if (this.level.goal) {
       this.physics.add.overlap(this.player, this.level.goal, () => {
-        this.completeLevel();
+        if (this.groups.cores.getLength() === 0) this.completeLevel();
       });
     }
   }
@@ -208,6 +223,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   /* ------------------------------------------------------- interaction */
+
+  private refreshCoreProgress(): void {
+    if (this.coreTotal === 0) return;
+    const remaining = this.groups.cores.getLength();
+    this.level.goal?.setLocked(remaining);
+    bus.emit('cores:changed', { collected: this.coreTotal - remaining, total: this.coreTotal });
+  }
 
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
