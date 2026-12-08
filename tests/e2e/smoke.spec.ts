@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { GameScene } from '../../src/scenes/GameScene';
 
 /**
  * End-to-end smoke tests.
@@ -62,6 +63,49 @@ test('boots, starts 1-1, and survives movement input', async ({ page }) => {
   await page.keyboard.up('ArrowRight');
 
   expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('the floating deck blocks jumps from underneath and supports landings', async ({ page }) => {
+  await bootToLevel(page);
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    for (const enemy of scene.groups.enemies.getChildren()) enemy.destroy();
+    const start = scene.level.tileToWorld(28, 14);
+    scene.player.body.reset(start.x, start.y);
+
+    // Record the ceiling hit during the physics step, before the flag clears.
+    const observeJump = () => {
+      if (!scene.player.body.blocked.up) return;
+      scene.data.set('ceilingHitY', scene.player.body.top);
+      scene.physics.world.off('worldstep', observeJump);
+    };
+    scene.physics.world.on('worldstep', observeJump);
+  });
+
+  const playerPosition = () => page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    return {
+      bottom: scene.player.body.bottom,
+      grounded: scene.player.body.blocked.down,
+      ceilingHitY: scene.data.get('ceilingHitY'),
+    };
+  });
+  await expect.poll(playerPosition).toMatchObject({ bottom: 480, grounded: true });
+  await page.keyboard.down('Space');
+  try {
+    await expect.poll(playerPosition).toMatchObject({ ceilingHitY: 398 });
+  } finally {
+    await page.keyboard.up('Space');
+  }
+  await expect.poll(playerPosition).toMatchObject({ bottom: 480, grounded: true });
+
+  await page.evaluate(() => {
+    const scene = window.__DECODIFY__!.scene.getScene('Game') as GameScene;
+    const above = scene.level.tileToWorld(28, 10);
+    scene.player.body.reset(above.x, above.y);
+  });
+  await expect.poll(playerPosition).toMatchObject({ bottom: 390, grounded: true });
 });
 
 test('completing 1-1 unlocks 1-2 and Enter starts the next level', async ({ page }) => {

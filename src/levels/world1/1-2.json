@@ -9,7 +9,7 @@
   },
   "legend": {
     "#": "solid",
-    "=": "oneway",
+    "=": "platform",
     "^": "spike",
     "S": "spring"
   },

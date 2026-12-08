@@ -25,7 +25,7 @@ Start by copying `src/levels/world1/_template.json`.
   "playerStart": { "x": 2, "y": 10 },
   "legend": {
     "#": "solid",
-    "=": "oneway",
+    "=": "platform",
     "^": "spike",
     "S": "spring"
   },
@@ -88,12 +88,13 @@ Validation rules are enforced by `npm run validate`; see
 
 ### Built-in tile kinds
 
-| Kind     | Default char | Collision                                  | Drawn as          |
-| -------- | ------------ | ------------------------------------------ | ----------------- |
-| `solid`  | `#`          | Solid on all sides.                        | Grass-topped dirt |
-| `oneway` | `=`          | Solid only from above. Jump up through it. | Thin platform     |
-| `spike`  | `^`          | No collision; kills on overlap.            | Spikes            |
-| `spring` | `S`          | No collision; launches the player upward.  | Bounce pad        |
+| Kind       | Default char | Collision                                  | Drawn as          |
+| ---------- | ------------ | ------------------------------------------ | ----------------- |
+| `solid`    | `#`          | Solid on all sides.                        | Grass-topped dirt |
+| `platform` | `=`          | Solid on all sides of the thin deck.       | Thin platform     |
+| `oneway`   | Custom       | Solid only from above. Jump up through it. | Thin platform     |
+| `spike`    | `^`          | No collision; kills on overlap.            | Spikes            |
+| `spring`   | `S`          | No collision; launches the player upward.  | Bounce pad        |
 
 The character is yours to choose. `legend` is what gives it meaning, so you can
 use `X` for solid and `~` for spikes if that reads better to you.

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { DEPTH, GAME } from '@/config/game';
+import { DEPTH, GAME, PLATFORM_DECK } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
@@ -15,7 +15,7 @@ import type { LevelDef, TileKind } from '@/types';
  *
  * Responsibilities:
  *  - draw tiles
- *  - build *merged* static bodies for solid and one-way runs
+ *  - build *merged* static bodies for solid tiles and platform runs
  *  - place objects through the entity registry
  *  - answer `isSolidAt()` for enemies and other systems
  *
@@ -67,7 +67,13 @@ export class LevelManager {
   isSolidAt(px: number, py: number): boolean {
     const col = Math.floor(px / this.tileSize);
     const row = Math.floor(py / this.tileSize);
-    return this.solidGrid.has(`${col},${row}`);
+    if (this.solidGrid.has(`${col},${row}`)) return true;
+    const tileY = py / this.tileSize - row;
+    return (
+      this.kindAt(col, row) === 'platform' &&
+      tileY >= PLATFORM_DECK.top &&
+      tileY < PLATFORM_DECK.top + PLATFORM_DECK.height
+    );
   }
 
   private kindAt(x: number, y: number): TileKind | null {
@@ -95,8 +101,12 @@ export class LevelManager {
               .setDepth(DEPTH.tiles);
             break;
           }
+          case 'platform':
           case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+            this.scene.add
+              .image(px, py, TEX.tileOneway)
+              .setDisplaySize(this.tileSize, this.tileSize)
+              .setDepth(DEPTH.oneway);
             break;
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
@@ -115,12 +125,13 @@ export class LevelManager {
    */
   private buildBodies(): void {
     for (let y = 0; y < this.heightTiles; y++) {
-      this.buildRunsInRow(y, 'solid', false);
-      this.buildRunsInRow(y, 'oneway', true);
+      this.buildRunsInRow(y, 'solid');
+      this.buildRunsInRow(y, 'platform');
+      this.buildRunsInRow(y, 'oneway');
     }
   }
 
-  private buildRunsInRow(y: number, kind: TileKind, oneWay: boolean): void {
+  private buildRunsInRow(y: number, kind: 'solid' | 'platform' | 'oneway'): void {
     let runStart = -1;
 
     const close = (endExclusive: number) => {
@@ -128,12 +139,14 @@ export class LevelManager {
       const count = endExclusive - runStart;
       const width = count * this.tileSize;
       const cx = runStart * this.tileSize + width / 2;
-      const cy = y * this.tileSize + this.tileSize / 2;
+      const height = kind === 'platform' ? this.tileSize * PLATFORM_DECK.height : this.tileSize;
+      const top = this.tileSize * (y + (kind === 'platform' ? PLATFORM_DECK.top : 0));
+      const cy = top + height / 2;
 
-      const rect = this.scene.add.rectangle(cx, cy, width, this.tileSize, 0x000000, 0);
+      const rect = this.scene.add.rectangle(cx, cy, width, height, 0x000000, 0);
       this.scene.physics.add.existing(rect, true);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody;
-      if (oneWay) {
+      if (kind === 'oneway') {
         // Only the top face collides: jump up through it, stand on top.
         body.checkCollision.down = false;
         body.checkCollision.left = false;

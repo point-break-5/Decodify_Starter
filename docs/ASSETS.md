@@ -26,7 +26,7 @@ All keys live in `TEX` in `src/core/textures.ts`.
 | ------------- | ------ | ----------------------------------------- |
 | `tile-grass`  | 32×32  | Solid tiles with nothing solid above them |
 | `tile-dirt`   | 32×32  | Solid tiles with more solid tiles above   |
-| `tile-oneway` | 32×32  | One-way platforms                         |
+| `tile-oneway` | 32×32  | Thin platforms                            |
 | `spike`       | 32×32  | Hazard tiles                              |
 | `spring`      | 32×32  | Bounce pads                               |
 | `platform`    | 96×24  | Moving platforms (3 tiles wide)           |

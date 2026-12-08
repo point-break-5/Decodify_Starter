@@ -14,6 +14,9 @@ export const GAME = {
   MONO: 'ui-monospace, "Cascadia Mono", Menlo, monospace',
 } as const;
 
+/** Visible deck bounds, as fractions of a tile. */
+export const PLATFORM_DECK = { top: 6 / 32, height: 8 / 32 } as const;
+
 /** Draw order. Higher numbers render on top. */
 export const DEPTH = {
   background: -100,

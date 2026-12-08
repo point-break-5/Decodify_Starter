@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME, PLATFORM_DECK } from '@/config/game';
 import { seededRandom } from '@/utils/math';
 
 /**
@@ -112,9 +113,11 @@ function drawGrassTop(ctx: Ctx): void {
 }
 
 function drawOneway(ctx: Ctx): void {
+  const top = PLATFORM_DECK.top * GAME.TILE_SIZE;
+  const height = PLATFORM_DECK.height * GAME.TILE_SIZE;
   ctx.clearRect(0, 0, 32, 32);
   ctx.fillStyle = '#c98a4b';
-  ctx.fillRect(0, 6, 32, 8);
+  ctx.fillRect(0, top, 32, height);
   ctx.fillStyle = '#e8ab63';
   ctx.fillRect(0, 6, 32, 3);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
