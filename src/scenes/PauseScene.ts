@@ -3,7 +3,7 @@ import { GAME, SCENES } from '@/config/game';
 import { INK } from '@/config/theme';
 import { configureScreenCamera } from '@/core/rendering';
 import { Button, bindMenu } from '@/ui/Button';
-import { UI, boxTexture, display, footer, onPress } from '@/ui/kit';
+import { boxTexture, footer, onPress, sign } from '@/ui/kit';
 import { input } from '@/systems/InputManager';
 
 /** Pause overlay. Runs above the frozen game scene. */
@@ -22,19 +22,19 @@ export class PauseScene extends Phaser.Scene {
 
     const x = GAME.WIDTH / 2;
     this.add.rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, INK, 0.55).setOrigin(0);
-    this.add.image(x, 258, boxTexture(this, 350, 316, UI.blue, 9));
-    display(this, x - 135, 148, 'Paused', 46);
+    this.add.image(x, 268, boxTexture(this, 350, 290, 'navy', 20));
+    sign(this, x, 128, 'PAUSED', 54);
 
     bindMenu(this, [
-      new Button(this, x, 218, 'Resume', { onClick: () => this.resume() }),
-      new Button(this, x, 282, 'Restart level', { onClick: () => this.restart() }),
-      new Button(this, x, 346, 'Quit to levels', { onClick: () => this.quit() }),
+      new Button(this, x, 212, 'RESUME', { onClick: () => this.resume() }),
+      new Button(this, x, 278, 'RESTART LEVEL', { onClick: () => this.restart() }),
+      new Button(this, x, 344, 'QUIT TO LEVELS', { onClick: () => this.quit() }),
     ]);
 
     footer(this, [
-      ['Esc or P', 'resume'],
-      ['R', 'restart'],
-      ['Q', 'quit'],
+      ['ESC', 'Resume'],
+      ['R', 'Restart'],
+      ['Q', 'Quit'],
     ]);
 
     onPress(this, ['ESC', 'P'], () => this.resume());

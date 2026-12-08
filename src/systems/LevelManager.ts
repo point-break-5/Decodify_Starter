@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DEPTH, GAME, PLATFORM_DECK } from '@/config/game';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
-import { groundTexture } from '@/core/tiles';
+import { groundTexture, plantTexture } from '@/core/tiles';
 import { INK, THEMES } from '@/config/theme';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { Spring } from '@/entities/Spring';
@@ -140,6 +140,15 @@ export class LevelManager {
       .image(px, py, groundTexture(this.scene, theme, exposed, x, y))
       .setDisplaySize(this.tileSize, this.tileSize)
       .setDepth(DEPTH.tiles);
+
+    if (!exposed.top || y === 0 || this.kindAt(x, y - 1)) return;
+    const plant = plantTexture(this.scene, theme, x, y);
+    if (plant) {
+      this.scene.add
+        .image(px, py - this.tileSize / 2 + 1, plant)
+        .setOrigin(0.5, 1)
+        .setDepth(DEPTH.tiles - 1);
+    }
   }
 
   /**

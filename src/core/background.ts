@@ -1,14 +1,24 @@
 import type Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
-import { INK } from '@/config/theme';
-import { circle, css, makeCanvas, mix, type Ctx } from '@/core/canvasTexture';
+import { INK, THEMES } from '@/config/theme';
+import { css, makeCanvas, mix, type Ctx } from '@/core/canvasTexture';
 import { cameraZoomOffset, prefersReducedMotion } from '@/core/rendering';
+import {
+  cloud as paintCloud,
+  floraFor,
+  haze,
+  island,
+  paintMeadow,
+  pine,
+  waterfall,
+} from '@/core/scenery';
+import type { Flora } from '@/core/scenery';
 import { seededRandom } from '@/utils/math';
-import type { Theme } from '@/types';
+import type { Theme, ThemeName } from '@/types';
 
 const W = GAME.WIDTH;
 const H = GAME.HEIGHT;
-const SUN_RADIUS = 62;
+const SUN_RADIUS = 130;
 
 interface Layer {
   id: string;
@@ -18,14 +28,20 @@ interface Layer {
   base: number;
   wave: number;
   seed: number;
-  props?: 'trees' | 'pines' | 'crystals';
+  props?: 'pines' | 'crystals';
+  flora: Flora;
+}
+
+/** The painted meadow behind every menu, as one flat image. */
+export function createMenuBackdrop(scene: Phaser.Scene, hero = false): void {
+  const key = hero ? 'menu-title' : 'menu-meadow';
+  makeCanvas(scene, key, W, H, (ctx) => paintMeadow(ctx, W, H, hero), GAME.RENDER_SCALE);
+  scene.add.image(0, 0, key).setOrigin(0);
 }
 
 /**
- * Cut-paper backdrop: flat sky, flat sun, flat ridges.
- *
- * Nothing back here has an ink outline. Outlines are reserved for things the
- * player can touch, which is what keeps scenery from reading as ground.
+ * Parallax backdrop for a level. It uses the same painted world as the menus,
+ * faded toward the sky so it never competes with ground you can stand on.
  */
 export function createBackground(
   scene: Phaser.Scene,
@@ -49,15 +65,29 @@ export function createBackground(
   const draw = (key: string, w: number, h: number, paint: (ctx: Ctx) => void) =>
     makeCanvas(scene, key, w, h, paint, GAME.RENDER_SCALE);
 
-  // The sky itself is the camera's clear colour, so it costs nothing to draw.
+  // A tiny gradient strip stretched over the screen: deep above, pale below.
+  draw(`bg-sky-${id}`, 4, 128, (ctx) => {
+    const gradient = ctx.createLinearGradient(0, 0, 0, 128);
+    gradient.addColorStop(0, css(theme.sky));
+    gradient.addColorStop(1, css(mix(theme.sky, 0xffffff, backdrop === 'cave' ? 0.1 : 0.5)));
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 8, 128);
+  });
+  place(`bg-sky-${id}`, 0, 0, 0, DEPTH.background).setDisplaySize(view.width, view.height);
+
   if (backdrop !== 'cave') {
     const size = SUN_RADIUS * 2;
     draw(`bg-sun-${id}`, size, size, (ctx) => {
-      ctx.fillStyle = css(theme.sun ?? 0xfff1b8);
-      circle(ctx, SUN_RADIUS, SUN_RADIUS, SUN_RADIUS - 1);
-      ctx.fill();
+      const sun = theme.sun ?? 0xfff1b8;
+      const glow = ctx.createRadialGradient(size / 2, size / 2, 24, size / 2, size / 2, size / 2);
+      glow.addColorStop(0, css(mix(sun, 0xffffff, 0.5)));
+      glow.addColorStop(0.16, css(sun, 0.5));
+      glow.addColorStop(0.5, css(sun, 0.14));
+      glow.addColorStop(1, css(sun, 0));
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, size, size);
     });
-    place(`bg-sun-${id}`, view.width - 252, 88, 0, DEPTH.background);
+    place(`bg-sun-${id}`, view.width - 330, -40, 0, DEPTH.background);
   }
   if (backdrop === 'night') {
     draw(`bg-star-${id}`, 8, 8, (ctx) => {
@@ -72,12 +102,30 @@ export function createBackground(
     }
   }
 
-  const props = backdrop === 'night' ? 'pines' : backdrop === 'cave' ? 'crystals' : 'trees';
-  const far = mix(theme.hillFar, theme.sky, 0.45);
+  const name = (Object.keys(THEMES) as ThemeName[]).find((key) => THEMES[key] === theme);
+  const horizon = mix(theme.sky, 0xffffff, backdrop === 'cave' ? 0.05 : 0.3);
+  const flora = floraFor(name ?? 'meadow');
+  const props = backdrop === 'cave' ? 'crystals' : 'pines';
+  const far = mix(theme.hillFar, horizon, 0.5);
+  const distant = haze(flora, horizon, 0.62);
+  const near = haze(
+    { ...flora, leaf: theme.hillFar, leafDark: theme.hillNear, trunk: theme.hillFar },
+    horizon,
+    0.12,
+  );
   const layers: Layer[] = [
-    { id: 'far', color: far, scroll: 0.1, base: 190, wave: 44, seed: 5 },
-    { id: 'near', color: theme.hillFar, scroll: 0.22, base: 120, wave: 24, seed: 11, props },
-    { id: 'front', color: theme.hillNear, scroll: 0.4, base: 66, wave: 12, seed: 23 },
+    { id: 'far', color: far, scroll: 0.1, base: 190, wave: 44, seed: 5, flora: distant },
+    {
+      id: 'near',
+      color: theme.hillFar,
+      scroll: 0.22,
+      base: 112,
+      wave: 24,
+      seed: 11,
+      props,
+      flora: near,
+    },
+    { id: 'front', color: theme.hillNear, scroll: 0.4, base: 62, wave: 12, seed: 23, flora: near },
   ];
 
   const scrollX = Math.max(0, widthPx - view.width);
@@ -94,6 +142,25 @@ export function createBackground(
     }
   });
 
+  // Floating islands, as on the title screen.
+  if (backdrop !== 'cave') {
+    draw(`bg-island-${id}`, 170, 190, (ctx) => {
+      [0.2, 0.42, 0.8].forEach((u, i) => pine(ctx, 10 + 150 * u, 62, 0.6 + i * 0.12, distant));
+      island(ctx, 10, 62, 150, 92, distant);
+      waterfall(ctx, 98, 60, 14, 112, distant);
+    });
+    const spots: [number, number, number][] = [
+      [250, 96, 0.8],
+      [640, 150, 0.5],
+      [1010, 70, 1],
+      [1420, 130, 0.65],
+    ];
+    for (const [x, y, size] of spots) {
+      if (x > scrollX * 0.14 + W) break;
+      place(`bg-island-${id}`, x, y, 0.14, DEPTH.hills - 1).setScale(size);
+    }
+  }
+
   if (backdrop === 'cave') {
     draw(`bg-roof-${id}`, W, 150, (ctx) => drawRoof(ctx, theme.hillFar));
     for (let x = 0; x < scrollX * 0.22 + W; x += W) {
@@ -102,7 +169,7 @@ export function createBackground(
     return;
   }
 
-  draw(`bg-cloud-${id}`, 170, 60, (ctx) => drawCloud(ctx, theme.cloud));
+  draw(`bg-cloud-${id}`, 170, 60, (ctx) => paintCloud(ctx, 2, 4, 1, theme.cloud));
   const rand = seededRandom(9);
   for (let x = 30; x < scrollX * 0.07 + W; x += 310) {
     const cloud = place(
@@ -156,39 +223,24 @@ function drawRidge(ctx: Ctx, layer: Layer, tall: number): void {
   rand();
   // Uneven clumps look planted by nature rather than by a loop.
   for (let x = 50; x < W - 60; x += rand() < 0.5 ? 24 + rand() * 16 : 90 + rand() * 110) {
-    drawProp(ctx, layer.props, x, tall - height(x) + 6, 0.7 + rand() * 0.7);
+    const size = 0.7 + rand() * 0.7;
+    const y = tall - height(x) + 6;
+    if (layer.props === 'pines') pine(ctx, x, y, size, layer.flora);
+    else drawCrystal(ctx, x, y, size);
   }
 }
 
-/** Silhouettes share the ridge colour, like one piece of cut paper. */
-function drawProp(
-  ctx: Ctx,
-  kind: NonNullable<Layer['props']>,
-  x: number,
-  y: number,
-  size: number,
-): void {
-  if (kind === 'trees') {
-    ctx.fillRect(x - 2 * size, y - 26 * size, 4 * size, 28 * size);
+function drawCrystal(ctx: Ctx, x: number, y: number, size: number): void {
+  const spike = (cx: number, half: number, tall: number, lean: number) => {
     ctx.beginPath();
-    ctx.ellipse(x, y - 34 * size, 12 * size, 17 * size, 0, 0, Math.PI * 2);
-    ctx.fill();
-    return;
-  }
-  const triangle = (cx: number, baseY: number, halfWidth: number, tall: number, lean = 0) => {
-    ctx.beginPath();
-    ctx.moveTo(cx - halfWidth, baseY);
-    ctx.lineTo(cx + lean, baseY - tall);
-    ctx.lineTo(cx + halfWidth, baseY);
+    ctx.moveTo(cx - half, y);
+    ctx.lineTo(cx + lean, y - tall);
+    ctx.lineTo(cx + half, y);
     ctx.closePath();
     ctx.fill();
   };
-  if (kind === 'pines') {
-    for (let i = 0; i < 3; i++) triangle(x, y - i * 13 * size, (14 - i * 3) * size, 22 * size);
-  } else {
-    triangle(x, y, 8 * size, 46 * size, 5 * size);
-    triangle(x - 11 * size, y, 6 * size, 26 * size, -6 * size);
-  }
+  spike(x, 8 * size, 46 * size, 5 * size);
+  spike(x - 11 * size, 6 * size, 26 * size, -6 * size);
 }
 
 function drawRoof(ctx: Ctx, color: number): void {
@@ -205,18 +257,4 @@ function drawRoof(ctx: Ctx, color: number): void {
     ctx.closePath();
     ctx.fill();
   }
-}
-
-function drawCloud(ctx: Ctx, color: number): void {
-  ctx.fillStyle = css(color);
-  for (const [x, y, r] of [
-    [38, 44, 18],
-    [72, 32, 28],
-    [110, 38, 22],
-    [134, 46, 14],
-  ]) {
-    circle(ctx, x, y, r);
-    ctx.fill();
-  }
-  ctx.clearRect(0, 48, 170, 12);
 }

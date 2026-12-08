@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { GAME, PLATFORM_DECK } from '@/config/game';
 import { INK } from '@/config/theme';
 import { addStripFrames, circle, css, makeCanvas, rounded, type Ctx } from '@/core/canvasTexture';
+import { starCoin } from '@/core/scenery';
 
 /**
  * All art in the starter is **generated at runtime** with the canvas API.
@@ -79,7 +80,7 @@ function drawOneway(ctx: Ctx): void {
   const height = PLATFORM_DECK.height * GAME.TILE_SIZE;
   ctx.fillStyle = css(INK);
   ctx.fillRect(0, top, 32, height);
-  ctx.fillStyle = '#f2b06a';
+  ctx.fillStyle = '#d9924e';
   ctx.fillRect(0, top + 2, 32, height - 4);
 }
 
@@ -117,7 +118,7 @@ function drawSpring(ctx: Ctx): void {
 }
 
 function drawPlatform(ctx: Ctx): void {
-  ctx.fillStyle = '#f2b06a';
+  ctx.fillStyle = '#d9924e';
   ctx.strokeStyle = css(INK);
   ctx.lineWidth = 2.5;
   rounded(ctx, 1.25, 4.25, 93.5, 15.5, 4);
@@ -138,12 +139,7 @@ function drawPlatform(ctx: Ctx): void {
 /* ------------------------------------------------------------------- items */
 
 function drawCoin(ctx: Ctx): void {
-  circle(ctx, 12, 12, 9.6);
-  ctx.fillStyle = '#ffc92e';
-  ctx.fill();
-  ctx.fillStyle = css(INK);
-  rounded(ctx, 10.7, 7, 2.6, 10, 1.3);
-  ctx.fill();
+  starCoin(ctx, 12, 12, 9.8);
 }
 
 function drawLock(ctx: Ctx): void {
@@ -164,18 +160,25 @@ function drawLock(ctx: Ctx): void {
 }
 
 function drawGoal(ctx: Ctx): void {
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#c98445';
   rounded(ctx, 5, 4, 5, 96, 2.5);
   ctx.fill();
-  ctx.fillStyle = '#ff5d4a';
+  ctx.fillStyle = '#46b83a';
   ctx.beginPath();
-  ctx.moveTo(10, 7);
-  ctx.lineTo(30, 7);
-  ctx.lineTo(24, 16);
+  ctx.moveTo(10, 6);
+  ctx.lineTo(30, 8);
+  ctx.lineTo(27, 16);
   ctx.lineTo(30, 25);
   ctx.lineTo(10, 25);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(14.5, 15.5);
+  ctx.lineTo(18, 19);
+  ctx.lineTo(24, 12);
+  ctx.stroke();
 }
 
 function drawNpc(ctx: Ctx): void {
@@ -248,12 +251,6 @@ function drawWalker(ctx: Ctx): void {
 }
 
 function drawHero(ctx: Ctx): void {
-  const ink = '#241a12';
-  const body = '#f7a83c';
-  const bodyDark = '#d9842a';
-  const scarf = '#ef476f';
-  const shoe = '#2c2f3a';
-
   const drawFrame = (index: number) => {
     const ox = index * HERO_FRAME_SIZE;
     ctx.save();
@@ -293,63 +290,81 @@ function drawHero(ctx: Ctx): void {
       offB = 4;
     }
 
-    // shoes
-    ctx.fillStyle = shoe;
-    rounded(ctx, ox + 16 + offA, footA, 6, 4, 2);
-    ctx.fill();
-    rounded(ctx, ox + 16 + offB, footB, 6, 4, 2);
-    ctx.fill();
-
-    // body
-    ctx.fillStyle = body;
-    rounded(ctx, ox + 8, 7 + bob, 16, 20, 7);
-    ctx.fill();
-    ctx.fillStyle = bodyDark;
-    rounded(ctx, ox + 8, 21 + bob, 16, 6, 5);
-    ctx.fill();
-
-    // scarf
-    ctx.fillStyle = scarf;
-    rounded(ctx, ox + 8, 16 + bob, 16, 4, 2);
-    ctx.fill();
-    ctx.fillRect(ox + 21, 18 + bob, 5, 3);
-
-    // eyes
-    ctx.fillStyle = '#ffffff';
-    circle(ctx, ox + 13, 12.5 + bob, 2.9);
-    ctx.fill();
-    circle(ctx, ox + 20, 12.5 + bob, 2.9);
-    ctx.fill();
-
-    if (hurt) {
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 1.4;
-      [13, 20].forEach((x) => {
-        ctx.beginPath();
-        ctx.moveTo(ox + x - 1.6, 11 + bob);
-        ctx.lineTo(ox + x + 1.6, 14.2 + bob);
-        ctx.moveTo(ox + x + 1.6, 11 + bob);
-        ctx.lineTo(ox + x - 1.6, 14.2 + bob);
-        ctx.stroke();
-      });
-    } else {
-      ctx.fillStyle = ink;
-      circle(ctx, ox + 14, 13.2 + bob, 1.3);
+    const fill = (color: string, x: number, y: number, w: number, h: number, r: number) => {
+      ctx.fillStyle = color;
+      rounded(ctx, ox + x, y + bob, w, h, r);
       ctx.fill();
-      circle(ctx, ox + 21, 13.2 + bob, 1.3);
+    };
+
+    // boots
+    for (const [off, foot] of [
+      [offA, footA],
+      [offB, footB],
+    ]) {
+      ctx.fillStyle = '#ff9a2e';
+      rounded(ctx, ox + 16 + off, foot, 7, 4, 2);
+      ctx.fill();
+      ctx.fillStyle = '#3a4656';
+      ctx.fillRect(ox + 16.5 + off, foot - 1, 5, 2);
+    }
+
+    // overalls and tool belt
+    fill('#1f9a8c', 10, 17, 13, 9.5, 3.5);
+    fill('#2fc2ae', 10.5, 17, 7, 6, 2.5);
+    fill('#b9631f', 10, 22.4, 13, 2.2, 0.8);
+    fill('#ffc21f', 15.4, 22, 2.6, 3, 0.8);
+
+    // arms, with a raised back arm while jumping
+    const raised = index === 5;
+    fill('#dfe7ee', 6.6, raised ? 12 : 18, 3.6, 5, 1.8);
+    fill('#3a4656', 6.4, raised ? 9.6 : 21.6, 4, 3.4, 1.7);
+    fill('#dfe7ee', 22.6, 18, 3.6, 4.6, 1.8);
+    fill('#3a4656', 22.6, 21.4, 4, 3.4, 1.7);
+
+    // scarf, tail streaming behind
+    fill('#ff7a1f', 9.5, 15.6, 14, 3.4, 1.6);
+    fill('#e85f0c', 4.6, hurt || index === 6 ? 13.6 : 16.2, 6, 2.6, 1.2);
+
+    // helmet with an orange crest
+    fill('#f7efe0', 7.4, 3, 18, 13.6, 6);
+    fill('#d8cdbb', 8.4, 13.4, 16, 3.2, 1.6);
+    fill('#ff8f2a', 9, 2.6, 13.6, 4.4, 2.2);
+
+    // goggles pushed up on the brow
+    for (const x of [14.8, 20.6]) {
+      ctx.fillStyle = '#4a5a6c';
+      circle(ctx, ox + x, 5.2 + bob, 2.8);
+      ctx.fill();
+      ctx.fillStyle = '#a9ecff';
+      circle(ctx, ox + x, 5.2 + bob, 1.7);
       ctx.fill();
     }
 
-    // arms
-    ctx.fillStyle = body;
-    if (index === 5) {
-      rounded(ctx, ox + 5, 10 + bob, 4, 8, 2);
-      ctx.fill();
-    } else {
-      rounded(ctx, ox + 5, 15 + bob, 4, 7, 2);
-      ctx.fill();
-      rounded(ctx, ox + 23, 15 + bob, 4, 7, 2);
-      ctx.fill();
+    // visor and headset
+    fill('#0f2233', 11.8, 8, 13, 7, 3);
+    ctx.fillStyle = '#4a5a6c';
+    circle(ctx, ox + 9, 11.2 + bob, 3.1);
+    ctx.fill();
+    ctx.fillStyle = '#4ff0e0';
+    circle(ctx, ox + 9, 11.2 + bob, 1.6);
+    ctx.fill();
+
+    // eyes: happy arcs, or crosses when hurt
+    ctx.strokeStyle = hurt ? '#ff7a6b' : '#5ff5ea';
+    ctx.lineWidth = 1.3;
+    ctx.lineCap = 'round';
+    for (const x of [15.6, 21]) {
+      const y = 11.6 + bob;
+      ctx.beginPath();
+      if (hurt) {
+        ctx.moveTo(ox + x - 1.3, y - 1.3);
+        ctx.lineTo(ox + x + 1.3, y + 1.3);
+        ctx.moveTo(ox + x + 1.3, y - 1.3);
+        ctx.lineTo(ox + x - 1.3, y + 1.3);
+      } else {
+        ctx.arc(ox + x, y + 0.6, 1.5, Math.PI, 0);
+      }
+      ctx.stroke();
     }
 
     ctx.restore();

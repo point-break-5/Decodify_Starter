@@ -1,16 +1,17 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
-import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
-import { createBackground } from '@/core/background';
+import { createMenuBackdrop } from '@/core/background';
+import { makeCanvas } from '@/core/canvasTexture';
 import { TEX, createGameTextures } from '@/core/textures';
-import { configureScreenCamera } from '@/core/rendering';
-import { groundTexture } from '@/core/tiles';
+import { configureScreenCamera, prefersReducedMotion } from '@/core/rendering';
+import { toolbox } from '@/core/scenery';
+import { WORLDS } from '@/levels/worlds';
 import { PLAYER_SPEC, PORTRAIT_TEXTURE } from '@/content/player';
 import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
-import { UI, footer, label, onPress, poster, sticker } from '@/ui/kit';
+import { UI, boxTexture, footer, label, onPress, poster, sign, sticker } from '@/ui/kit';
 
 /**
  * Boot: build the generated art and restore tuning, then move on.
@@ -108,49 +109,97 @@ export class TitleScene extends Phaser.Scene {
     this.resetArmed = false;
     this.resetTimer = undefined;
     configureScreenCamera(this);
-    createBackground(this, resolveTheme('meadow'), GAME.WIDTH);
-    this.createDiorama();
+    createMenuBackdrop(this, true);
+    this.createHero();
 
-    poster(this, 44, 128, 'DECODIFY', 128, UI.yellow);
-    sticker(this, 220, 226, 'Switch the signal. Cross the gap.', { size: 20 }).setAngle(-2);
-    new Button(this, 162, 318, 'Play', {
-      width: 220,
-      height: 64,
-      fontSize: 30,
+    sign(this, 262, 100, 'DECODIFY', 78);
+    sticker(this, 262, 182, 'Switch the signal. Cross the gap.', { size: 18 });
+    const play = new Button(this, 262, 284, 'PLAY', {
+      width: 280,
+      height: 88,
+      fontSize: 50,
       onClick: () => this.play(),
     }).setSelected(true);
+    this.createSparks(play);
 
+    const coins = WORLDS.flatMap((world) => world.levels).reduce(
+      (sum, level) => sum + (save.bestFor(level.id)?.coins ?? 0),
+      0,
+    );
+    this.add.image(GAME.WIDTH - 74, 38, boxTexture(this, 116, 44, 'navy', 13));
+    this.add.image(GAME.WIDTH - 106, 37, TEX.coin).setScale(1.5);
+    poster(this, GAME.WIDTH - 58, 37, String(coins), 24);
+
+    this.footer = label(this, 262, 366, RESET_HINT, 15, {
+      stroke: UI.ink,
+      strokeThickness: 4,
+    });
     footer(this, [
-      ['A / D', 'move'],
-      ['Space', 'jump'],
-      ['R', 'restart'],
-      ['Esc', 'pause'],
-      ['~', 'tuning'],
+      ['ENTER', 'Play'],
+      ['A / D', 'Move'],
+      ['SPACE', 'Jump'],
+      ['R', 'Restart'],
+      ['ESC', 'Pause'],
+      ['~', 'Tuning'],
     ]);
-    this.footer = label(this, GAME.WIDTH - 48, GAME.HEIGHT - 19, RESET_HINT, 15, {
-      color: UI.paper,
-    }).setOrigin(1, 0.5);
 
     onPress(this, ['ENTER', 'SPACE', 'Z', 'W', 'UP'], () => this.play());
     onPress(this, ['R'], () => this.resetProgress());
     this.input.once('pointerdown', () => this.play());
   }
 
-  /** Real level art, so the title shows the game itself. */
-  private createDiorama(): void {
-    const top = 412;
-    for (let x = 0; x < GAME.WIDTH / 32; x++) {
-      for (let y = 0; y < 4; y++) {
-        const key = groundTexture(this, 'meadow', { top: y === 0 }, x, y);
-        this.add.image(x * 32, top + y * 32, key).setOrigin(0);
+  /** The hero on the rocks with a toolbox, and coins drifting around them. */
+  private createHero(): void {
+    makeCanvas(this, 'title-toolbox', 80, 70, (ctx) => toolbox(ctx, 38, 68, 1.1));
+    this.add.image(548, 462, 'title-toolbox').setOrigin(0.5, 1).setScale(1.2);
+    const hero = this.add
+      .sprite(678, 408, PORTRAIT_TEXTURE, PLAYER_SPEC.anims.idle[0])
+      .setOrigin(0.5, 30 / 32)
+      .setScale(8);
+    const coins = [
+      [484, 330, 1.5],
+      [800, 250, 1.4],
+      [884, 372, 2.2],
+    ].map(([x, y, scale]) => this.add.image(x, y, TEX.coin).setScale(scale));
+    if (prefersReducedMotion()) return;
+    this.tweens.add({
+      targets: hero,
+      scaleY: 7.8,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    coins.forEach((coin, i) => {
+      this.tweens.add({
+        targets: coin,
+        y: coin.y - 10,
+        duration: 1300 + i * 220,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    });
+  }
+
+  /** Gold dashes either side of the play button. */
+  private createSparks(button: Button): void {
+    const sparks = this.add.graphics({ x: button.x, y: button.y });
+    for (const side of [-1, 1]) {
+      for (const [x, y, dx, dy] of [
+        [162, -34, 16, -12],
+        [168, 0, 22, 0],
+        [162, 34, 16, 12],
+      ]) {
+        for (const [width, color] of [
+          [11, 0x7c3f00],
+          [6, 0xffd23d],
+        ]) {
+          sparks.lineStyle(width, color);
+          sparks.lineBetween(side * x, y, side * (x + dx), y + dy);
+        }
       }
     }
-    // Feet sit 2 px above the bottom of a 32 px frame.
-    const stand = (x: number, texture: string, scale: number) =>
-      this.add.sprite(x, top + 2, texture).setOrigin(0.5, 30 / 32).setScale(scale);
-    stand(730, PORTRAIT_TEXTURE, 6).play('portrait-run');
-    stand(470, TEX.walker, 2.5).setFlipX(true).play('walker-walk');
-    [866, 910].forEach((x) => this.add.image(x, top - 40, TEX.coin).setScale(1.5));
   }
 
   private play(): void {
@@ -168,7 +217,7 @@ export class TitleScene extends Phaser.Scene {
     this.resetArmed = !this.resetArmed;
     this.resetTimer = this.time.delayedCall(2500, () => {
       this.resetArmed = false;
-      this.footer.setText(RESET_HINT).setColor(UI.paper);
+      this.footer.setText(RESET_HINT).setColor(UI.cream);
     });
   }
 }

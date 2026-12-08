@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
-import { INK } from '@/config/theme';
 import { bus } from '@/core/EventBus';
 import { configureScreenCamera } from '@/core/rendering';
 import { TEX } from '@/core/textures';
@@ -8,7 +7,7 @@ import { coinTotal } from '@/data/legend';
 import { getLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
-import { UI, boxTexture, label, poster, sticker } from '@/ui/kit';
+import { UI, boxTexture, poster, sticker } from '@/ui/kit';
 import type { GameScene } from '@/scenes/GameScene';
 
 const MAX_LIVES = 3;
@@ -40,15 +39,20 @@ export class HudScene extends Phaser.Scene {
     const level = getLevel(data.levelId ?? gameState.currentLevelId);
     this.totalCoins = level ? coinTotal(level) : 0;
 
-    const coin = this.add.image(36, BAR_Y, TEX.coin).setScale(HUD_ICON);
-    this.coinsText = poster(this, 58, BAR_Y, '', 26);
-    this.scoreText = poster(this, 154, BAR_Y, '', 26, UI.yellow);
+    const chip = (x: number, width: number) =>
+      this.add.image(x + width / 2, BAR_Y, boxTexture(this, width, 40, 'navy', 11));
+    chip(14, 112);
+    chip(134, 112);
+    const coin = this.add.image(40, BAR_Y, TEX.coin).setScale(HUD_ICON);
+    this.coinsText = poster(this, 60, BAR_Y - 1, '', 22).setOrigin(0, 0.5);
+    this.scoreText = poster(this, 190, BAR_Y - 1, '', 20, UI.yellow);
 
-    this.livesText = poster(this, GAME.WIDTH - 76, BAR_Y, '', 32, UI.red).setOrigin(1, 0.5);
+    chip(GAME.WIDTH - 178, 110);
+    this.livesText = poster(this, GAME.WIDTH - 123, BAR_Y - 1, '', 26, UI.red);
 
-    const pause = this.add.image(GAME.WIDTH - 40, BAR_Y, boxTexture(this, 40, 40, UI.paper, 3));
-    this.add.rectangle(pause.x - 5, BAR_Y, 5, 16, INK);
-    this.add.rectangle(pause.x + 5, BAR_Y, 5, 16, INK);
+    const pause = this.add.image(GAME.WIDTH - 40, BAR_Y, boxTexture(this, 44, 40, 'navy', 11));
+    this.add.rectangle(pause.x - 5, BAR_Y - 1, 5, 15, 0xfff3d6);
+    this.add.rectangle(pause.x + 5, BAR_Y - 1, 5, 15, 0xfff3d6);
     pause
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => (this.scene.get(SCENES.GAME) as GameScene).pauseGame());
@@ -56,7 +60,8 @@ export class HudScene extends Phaser.Scene {
     if (level) this.showTitleCard(`${level.id}  ${level.name}`);
     const numCores = level?.objects?.filter((spec) => spec.type === 'relay.core').length ?? 0;
     if (numCores > 0) {
-      const cores = poster(this, GAME.WIDTH / 2 - 62, BAR_Y, `Cores 0/${numCores}`, 26, '#8affd8');
+      chip(GAME.WIDTH / 2 - 65, 130);
+      const cores = poster(this, GAME.WIDTH / 2, BAR_Y - 1, `Cores 0/${numCores}`, 20, '#8affd8');
       this.unsubscribers.push(
         bus.on('cores:changed', ({ collected, total }) =>
           cores.setText(`Cores ${collected}/${total}`),
@@ -87,7 +92,14 @@ export class HudScene extends Phaser.Scene {
       this.touch = new TouchControls(this);
     }
 
+    // Hints would show through behind the pause menu's key bar.
+    const game = this.scene.get(SCENES.GAME).events;
+    const hideToast = () => this.toast?.setVisible(false);
+    const showToast = () => this.toast?.setVisible(true);
+    game.on('pause', hideToast).on('resume', showToast);
+
     this.events.once('shutdown', () => {
+      game.off('pause', hideToast).off('resume', showToast);
       this.unsubscribers.forEach((off) => off());
       this.unsubscribers = [];
       this.toastTimer = undefined;
@@ -114,9 +126,9 @@ export class HudScene extends Phaser.Scene {
   private showTitleCard(text: string): void {
     const card = sticker(this, GAME.WIDTH / 2, 120, text, {
       size: 30,
-      fill: UI.yellow,
+      style: 'wood',
       font: GAME.DISPLAY_FONT,
-    }).setAngle(-2);
+    });
     this.tweens.add({
       targets: card,
       y: { from: 90, to: 120 },

@@ -1,23 +1,29 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { GAME } from '@/config/game';
 import { INK } from '@/config/theme';
-import { css, makeCanvas, rounded } from '@/core/canvasTexture';
+import { css, makeCanvas, rounded, type Ctx } from '@/core/canvasTexture';
 
-/**
- * The whole interface is ink, paper and a few flat colours. Boxes get a thick
- * outline and a hard offset shadow; nothing is blurred, faded or see-through.
- */
+/** Navy panels, gold actions, cream lettering. */
 export const UI = {
   ink: css(INK),
-  paper: '#fff4dc',
-  white: '#ffffff',
-  yellow: '#ffc92e',
-  red: '#ff5d4a',
-  green: '#58cf7c',
-  blue: '#7fd0f2',
-  /** Locked or disabled surfaces. */
-  stone: '#cfc6d6',
+  cream: '#fff3d6',
+  muted: '#b9cfe0',
+  yellow: '#ffc21f',
+  red: '#ff6b5a',
+  green: '#8be36a',
+  bark: '#5b2c0e',
 } as const;
+
+const BOXES = {
+  navy: { edge: '#0b1c2e', rim: '#41708f', face: '#173450', lip: '#0f263c' },
+  gold: { edge: '#7c3f00', rim: '#ffe886', face: '#ffc21f', lip: '#e28a00' },
+  stone: { edge: '#16273a', rim: '#75879c', face: '#4b5d73', lip: '#39495d' },
+  /** The navy panel again, ringed in gold: the selected card. */
+  picked: { edge: '#a35c00', rim: '#ffd23d', face: '#173450', lip: '#0f263c' },
+  wood: { edge: '#5b2c0e', rim: '#f2a14d', face: '#d97a2b', lip: '#a9551a' },
+} as const;
+
+export type BoxStyle = keyof typeof BOXES;
 
 /** Centred body text. Keep sizes at 14 or above so small windows stay legible. */
 export function label(
@@ -34,70 +40,77 @@ export function label(
       resolution: GAME.TEXT_RESOLUTION,
       fontSize: `${size}px`,
       fontStyle: '700',
-      color: UI.ink,
+      color: UI.cream,
       ...style,
     })
     .setOrigin(0.5);
 }
 
-/** Display-font text in plain ink, left-aligned and vertically centred. */
-export function display(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  text: string,
-  size: number,
-  style: Phaser.Types.GameObjects.Text.TextStyle = {},
-): Phaser.GameObjects.Text {
-  return label(scene, x, y, text, size, { fontFamily: GAME.DISPLAY_FONT, ...style }).setOrigin(
-    0,
-    0.5,
-  );
-}
-
-/** Poster lettering: flat fill, heavy outline, hard drop. For headlines on art. */
+/** Chunky outlined lettering for headlines, buttons and numbers on art. */
 export function poster(
   scene: Phaser.Scene,
   x: number,
   y: number,
   text: string,
   size: number,
-  color: string = UI.white,
+  color: string = UI.cream,
+  stroke: string = UI.ink,
 ): Phaser.GameObjects.Text {
-  const drop = Math.round(size / 14);
-  return display(scene, x, y, text, size, {
+  const drop = Math.max(1, Math.round(size / 16));
+  return label(scene, x, y, text, size, {
+    fontFamily: GAME.DISPLAY_FONT,
     color,
-    stroke: UI.ink,
-    strokeThickness: Math.round(size / 7),
+    stroke,
+    strokeThickness: Math.round(size / 5),
     padding: { right: drop + 2, bottom: drop + 2 },
-  }).setShadow(drop, drop, UI.ink, 0, true, false);
+  }).setShadow(0, drop, stroke, 0, true, false);
 }
 
-/** Texture key for an outlined box with a hard shadow, centred on the box. */
+/** Trace a box with its corners cut off. */
+export function chamfer(ctx: Ctx, x: number, y: number, w: number, h: number, cut: number): void {
+  ctx.beginPath();
+  ctx.moveTo(x + cut, y);
+  ctx.lineTo(x + w - cut, y);
+  ctx.lineTo(x + w, y + cut);
+  ctx.lineTo(x + w, y + h - cut);
+  ctx.lineTo(x + w - cut, y + h);
+  ctx.lineTo(x + cut, y + h);
+  ctx.lineTo(x, y + h - cut);
+  ctx.lineTo(x, y + cut);
+  ctx.closePath();
+}
+
+/** Texture key for a bevelled panel with cut corners, centred on the panel. */
 export function boxTexture(
   scene: Phaser.Scene,
   width: number,
   height: number,
-  fill: string,
-  shadow = 5,
+  style: BoxStyle,
+  cut = 10,
 ): string {
-  const key = `box-${width}x${height}-${fill}-${shadow}`;
-  const line = 3;
-  const pad = shadow + 1;
-  const draw = (ctx: CanvasRenderingContext2D) => {
-    const x = pad + line / 2;
-    const w = width - line;
-    const h = height - line;
-    ctx.lineWidth = line;
-    ctx.strokeStyle = UI.ink;
-    ctx.fillStyle = UI.ink;
-    rounded(ctx, x + shadow, x + shadow, w, h, 7);
+  const key = `box-${width}x${height}-${style}-${cut}`;
+  const { edge, rim, face, lip } = BOXES[style];
+  const pad = 6;
+  const line = style === 'picked' ? 5 : 3;
+  const layer = (ctx: Ctx, inset: number, color: string, dy = 0) => {
+    const trim = Math.max(1, cut - inset * 0.6);
+    chamfer(ctx, pad + inset, pad + inset + dy, width - inset * 2, height - inset * 2, trim);
+    ctx.fillStyle = color;
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = fill;
-    rounded(ctx, x, x, w, h, 7);
+  };
+  const draw = (ctx: Ctx) => {
+    layer(ctx, 0, css(INK, 0.45), 5);
+    layer(ctx, 0, edge);
+    layer(ctx, 2, rim);
+    layer(ctx, 2 + line, lip);
+    // The face stops short of the bottom, which leaves the bevel's dark lip.
+    const inset = 2 + line;
+    const lipHeight = Math.min(5, height * 0.1);
+    const w = width - inset * 2;
+    const h = height - inset * 2 - lipHeight;
+    chamfer(ctx, pad + inset, pad + inset, w, h, Math.max(1, cut - inset * 0.6));
+    ctx.fillStyle = face;
     ctx.fill();
-    ctx.stroke();
   };
   makeCanvas(scene, key, width + pad * 2, height + pad * 2, draw, GAME.RENDER_SCALE);
   return key;
@@ -105,42 +118,121 @@ export function boxTexture(
 
 export interface StickerOptions {
   size?: number;
-  fill?: string;
+  style?: BoxStyle;
   wrap?: number;
   font?: string;
 }
 
-/** A paper label sized to its text. Used for hints, speech and tags. */
+/** A panel sized to its text. Used for hints, speech and tags. */
 export function sticker(
   scene: Phaser.Scene,
   x: number,
   y: number,
   text: string,
-  { size = 16, fill = UI.paper, wrap = 860, font = GAME.FONT }: StickerOptions = {},
+  { size = 16, style = 'navy', wrap = 860, font = GAME.FONT }: StickerOptions = {},
 ): Phaser.GameObjects.Container {
-  const copy = label(scene, 0, 0, text, size, {
+  const copy = label(scene, 0, -1, text, size, {
     fontFamily: font,
     align: 'center',
     wordWrap: { width: wrap },
   });
-  const width = Math.ceil(copy.width / 2) * 2 + 28;
-  const height = Math.ceil(copy.height / 2) * 2 + 14;
-  const box = scene.add.image(0, 0, boxTexture(scene, width, height, fill, 4));
+  const width = Math.ceil(copy.width / 2) * 2 + 36;
+  const height = Math.ceil(copy.height / 2) * 2 + 16;
+  const box = scene.add.image(0, 0, boxTexture(scene, width, height, style));
   return scene.add.container(x, y, [box, copy]).setSize(width, height);
 }
 
-/** Solid strip along the bottom of a menu listing its keys. */
+/** Carved wooden sign with leaves at both ends: the heading of every menu. */
+export function sign(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  size: number,
+): Phaser.GameObjects.Container {
+  const copy = poster(scene, 0, -size * 0.06, text, size, UI.cream, UI.bark);
+  const width = Math.ceil(copy.width / 2) * 2 + Math.round(size * 0.5);
+  const height = Math.round(size * 0.5) * 2;
+  const plank = scene.add.image(0, size * 0.16, boxTexture(scene, width, height, 'wood', 14));
+  const leaves = [-1, 1].map((side) =>
+    scene.add
+      .image(side * (width / 2 - 4), size * 0.16, leafTexture(scene))
+      .setScale((side * size) / 62, size / 62),
+  );
+  return scene.add.container(x, y, [...leaves, plank, copy]);
+}
+
+/** Three leaves fanning out to the right. */
+function leafTexture(scene: Phaser.Scene): string {
+  const key = 'ui-leaves';
+  makeCanvas(scene, key, 84, 84, (ctx) => {
+    for (const [angle, reach] of [
+      [-0.75, 36],
+      [0.75, 34],
+      [0, 40],
+    ]) {
+      ctx.save();
+      ctx.translate(38, 42);
+      ctx.rotate(angle);
+      const half = (bend: number, color: string) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(reach * 0.45, bend, reach, 0);
+        ctx.closePath();
+        ctx.fill();
+      };
+      ctx.strokeStyle = '#24602a';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(reach * 0.45, -26, reach, 0);
+      ctx.quadraticCurveTo(reach * 0.45, 26, 0, 0);
+      ctx.stroke();
+      half(-26, '#8ddb3c');
+      half(26, '#4fae35');
+      ctx.restore();
+    }
+  });
+  return key;
+}
+
+/** Rounded strip of key caps along the bottom of a menu. */
 export function footer(scene: Phaser.Scene, hints: [key: string, action: string][]): void {
-  const height = 38;
-  const y = GAME.HEIGHT - height / 2;
-  scene.add.rectangle(0, GAME.HEIGHT, GAME.WIDTH, height, INK).setOrigin(0, 1);
-  let x = 48;
+  const y = GAME.HEIGHT - 26;
+  const height = 34;
+  const items: Phaser.GameObjects.Text[] = [];
+  let x = 26;
+  const caps: { x: number; width: number }[] = [];
   for (const [key, action] of hints) {
-    const cap = label(scene, x, y, key, 15, { color: UI.yellow }).setOrigin(0, 0.5);
-    const copy = label(scene, cap.x + cap.width + 7, y, action, 15, { color: UI.paper });
-    copy.setOrigin(0, 0.5);
+    const cap = label(scene, x + 8, y, key, 14).setOrigin(0, 0.5);
+    caps.push({ x, width: cap.width + 16 });
+    const copy = label(scene, x + cap.width + 24, y, action, 15).setOrigin(0, 0.5);
+    items.push(cap, copy);
     x = copy.x + copy.width + 28;
   }
+  const width = Math.ceil(x);
+  const left = (GAME.WIDTH - width) / 2;
+
+  const key = `footer-${hints.flat().join('-')}`;
+  const draw = (ctx: Ctx) => {
+    ctx.fillStyle = css(0x12332f, 0.9);
+    rounded(ctx, 0, 0, width, height, height / 2);
+    ctx.fill();
+    ctx.strokeStyle = UI.cream;
+    ctx.lineWidth = 1.5;
+    for (const cap of caps) {
+      rounded(ctx, cap.x, 6, cap.width, height - 12, 5);
+      ctx.stroke();
+    }
+  };
+  makeCanvas(scene, key, width, height, draw, GAME.RENDER_SCALE);
+  const bar = scene.add.image(GAME.WIDTH / 2, y, key);
+  items.forEach((item) => {
+    item.x += left;
+    scene.children.moveAbove(item, bar);
+  });
 }
 
 /**

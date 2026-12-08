@@ -1,7 +1,7 @@
 import type { GroundPalette, Theme, ThemeName } from '@/types';
 
 /** Outline colour shared by sprites, terrain and menus. */
-export const INK = 0x1c1528;
+export const INK = 0x12263b;
 
 /**
  * Visual themes. A level picks one with `"theme": "cave"`.
@@ -12,12 +12,12 @@ export const INK = 0x1c1528;
 export const THEMES: Record<ThemeName, Theme> = {
   // TODO(workshop): add your own theme here (challenge 7).
   meadow: {
-    sky: 0x8ed8f0,
-    hillFar: 0xa5dfb8,
-    hillNear: 0x86cfa0,
+    sky: 0x4cc0f2,
+    hillFar: 0x82cf9c,
+    hillNear: 0x93d67a,
     cloud: 0xffffff,
     accent: 0x3f8f4a,
-    sun: 0xffe27a,
+    sun: 0xfff3b0,
   },
   cave: {
     sky: 0x2c2a52,
@@ -40,9 +40,9 @@ export const THEMES: Record<ThemeName, Theme> = {
 
 /** Terrain colours per theme. A theme without an entry uses the meadow ground. */
 export const GROUND: Partial<Record<ThemeName, GroundPalette>> = {
-  meadow: { turf: 0x58cf7c, soil: 0xd98e5b, mark: 0xb56c3f },
-  dusk: { turf: 0xffc145, soil: 0x6b3a86, mark: 0x53296c },
-  cave: { turf: 0x5fe3c3, soil: 0x7079c4, mark: 0x565fa8 },
+  meadow: { turf: 0x7fce2c, soil: 0x9a8784, mark: 0x66555f },
+  dusk: { turf: 0xf5ab36, soil: 0x7a5590, mark: 0x4b3163 },
+  cave: { turf: 0x4fdcb9, soil: 0x6d7cba, mark: 0x444f86 },
 };
 
 export function resolveTheme(name?: string): Theme {

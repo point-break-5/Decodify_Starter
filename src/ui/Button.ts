@@ -1,7 +1,5 @@
 import Phaser from 'phaser';
-import { GAME } from '@/config/game';
-import { TEX } from '@/core/textures';
-import { UI, boxTexture, label, onPress } from '@/ui/kit';
+import { boxTexture, onPress, poster, UI } from '@/ui/kit';
 
 export interface ButtonOptions {
   width?: number;
@@ -11,13 +9,13 @@ export interface ButtonOptions {
 }
 
 /**
- * A chunky outlined button. The selected one turns yellow, lifts off its
- * shadow and gets a coin beside it, so selection never relies on colour alone.
+ * A bevelled button. The selected one turns gold and grows slightly, so
+ * selection shows in size as well as colour.
  */
 export class Button extends Phaser.GameObjects.Container {
   private face: Phaser.GameObjects.Container;
   private box: Phaser.GameObjects.Image;
-  private marker: Phaser.GameObjects.Image;
+  private copy: Phaser.GameObjects.Text;
   private textures: { idle: string; selected: string };
 
   constructor(
@@ -29,15 +27,15 @@ export class Button extends Phaser.GameObjects.Container {
   ) {
     super(scene, x, y);
 
-    const { width = 270, height = 48, fontSize = 20 } = options;
+    const { width = 270, height = 50, fontSize = 22 } = options;
+    const cut = Math.round(height * 0.26);
     this.textures = {
-      idle: boxTexture(scene, width, height, UI.paper, 4),
-      selected: boxTexture(scene, width, height, UI.yellow, 7),
+      idle: boxTexture(scene, width, height, 'navy', cut),
+      selected: boxTexture(scene, width, height, 'gold', cut),
     };
     this.box = scene.add.image(0, 0, this.textures.idle);
-    this.marker = scene.add.image(-width / 2 + 24, 0, TEX.coin).setVisible(false);
-    const copy = label(scene, 0, 0, text, fontSize, { fontFamily: GAME.DISPLAY_FONT });
-    this.face = scene.add.container(0, 0, [this.box, this.marker, copy]);
+    this.copy = poster(scene, 0, -2, text, fontSize);
+    this.face = scene.add.container(0, 0, [this.box, this.copy]);
 
     this.add(this.face);
     this.setSize(width, height);
@@ -51,10 +49,13 @@ export class Button extends Phaser.GameObjects.Container {
     this.options.onClick();
   }
 
-  setSelected(selected: boolean): void {
+  setSelected(selected: boolean): this {
+    const stroke = selected ? UI.bark : UI.ink;
     this.box.setTexture(selected ? this.textures.selected : this.textures.idle);
-    this.marker.setVisible(selected);
-    this.face.setPosition(selected ? -3 : 0, selected ? -3 : 0);
+    this.copy.setStroke(stroke, this.copy.style.strokeThickness);
+    this.copy.setShadowColor(stroke);
+    this.face.setScale(selected ? 1.05 : 1);
+    return this;
   }
 }
 

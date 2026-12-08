@@ -1,36 +1,34 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
-import { GROUND, INK, resolveTheme } from '@/config/theme';
-import { createBackground } from '@/core/background';
-import { css, makeCanvas } from '@/core/canvasTexture';
+import { THEMES } from '@/config/theme';
+import { createMenuBackdrop } from '@/core/background';
+import { makeCanvas } from '@/core/canvasTexture';
 import { configureScreenCamera, shake } from '@/core/rendering';
+import { paintLevelArt, type LevelMotif } from '@/core/scenery';
 import { TEX } from '@/core/textures';
-import { coinTotal, kindForChar, levelHeight, levelWidth } from '@/data/legend';
+import { coinTotal } from '@/data/legend';
 import { WORLDS } from '@/levels/worlds';
 import { save } from '@/systems/SaveManager';
 import { gameState } from '@/systems/GameState';
-import { UI, boxTexture, display, footer, label, onPress, poster } from '@/ui/kit';
-import type { LevelDef } from '@/types';
+import { UI, boxTexture, chamfer, footer, label, onPress, poster, sign } from '@/ui/kit';
+import type { LevelDef, ThemeName } from '@/types';
 
 interface Card {
   level: LevelDef;
   container: Phaser.GameObjects.Container;
   frame: Phaser.GameObjects.Image;
+  badge: Phaser.GameObjects.Image;
   locked: boolean;
-  tilt: number;
-  y: number;
 }
 
 const PER_ROW = 4;
-const CARD = { width: 200, height: 226, gap: 20 } as const;
-const PREVIEW = { width: 176, height: 112 } as const;
-const HINT = 'Beat a level to open the next one.';
-/** Snapshots laid out by hand: each card sits slightly crooked until picked. */
-const TILTS = [-2, 1.4, -1.2, 2.2];
+const CARD = { width: 208, height: 288, gap: 18 } as const;
+const ART = { width: 196, height: 146 } as const;
+const HINT = 'Beat a level to unlock the next one';
 
 /**
- * Level select. Every level is a snapshot of its own map; locked ones are grey
- * with a padlock. Progression is read from the save file.
+ * Level select. Each card is illustrated from what the level contains; locked
+ * ones are greyed out with a padlock. Progression is read from the save file.
  */
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
@@ -44,10 +42,12 @@ export class LevelSelectScene extends Phaser.Scene {
   create(): void {
     configureScreenCamera(this);
     this.cards = [];
-    createBackground(this, resolveTheme('meadow'), GAME.WIDTH);
+    createMenuBackdrop(this);
 
-    poster(this, 44, 66, 'Pick a level', 56);
-    this.message = label(this, 52, 122, HINT, 18).setOrigin(0, 0.5);
+    sign(this, GAME.WIDTH / 2, 48, 'CHOOSE A LEVEL', 52);
+    this.add.image(GAME.WIDTH / 2, 110, boxTexture(this, 430, 34, 'navy', 9));
+    this.message = label(this, GAME.WIDTH / 2, 109, HINT, 17);
+    this.createBackButton();
 
     // Extra rows shrink to fit, so adding levels never runs off the screen.
     const levels = WORLDS.flatMap((world) => world.levels);
@@ -58,15 +58,15 @@ export class LevelSelectScene extends Phaser.Scene {
       const inRow = Math.min(PER_ROW, levels.length - row * PER_ROW);
       const dx = ((i % PER_ROW) - (inRow - 1) / 2) * (CARD.width + CARD.gap);
       const dy = (row - (rows - 1) / 2) * (CARD.height + CARD.gap);
-      this.createCard(level, GAME.WIDTH / 2 + dx * scale, 312 + dy * scale, scale, levels[i - 1]);
+      this.createCard(level, GAME.WIDTH / 2 + dx * scale, 310 + dy * scale, scale, levels[i - 1]);
     });
 
     footer(this, [
-      ['A / D', 'choose'],
-      ['Enter', 'play'],
-      ['1-9', 'jump to level'],
-      ['U', 'unlock all'],
-      ['Esc', 'back'],
+      ['A / D', 'Select'],
+      ['ENTER', 'Play'],
+      ['1-9', 'Quick play'],
+      ['U', 'Unlock all'],
+      ['ESC', 'Back'],
     ]);
 
     // Return to the last level played, otherwise the newest unlocked one.
@@ -93,6 +93,16 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
+  private createBackButton(): void {
+    const arrow = this.add.graphics({ x: 48, y: 41 }).fillStyle(0xfff3d6);
+    arrow.fillTriangle(-15, 0, 0, -12, 0, 12).fillRect(-1, -4, 15, 8);
+    const box = this.add.image(48, 42, boxTexture(this, 64, 44, 'navy', 12));
+    this.children.moveAbove(arrow, box);
+    box
+      .setInteractive({ useHandCursor: true })
+      .on('pointerdown', () => this.scene.start(SCENES.TITLE));
+  }
+
   private createCard(
     level: LevelDef,
     x: number,
@@ -102,24 +112,37 @@ export class LevelSelectScene extends Phaser.Scene {
   ): void {
     const locked = !save.isUnlocked(level.id);
     const best = save.bestFor(level.id);
-    const left = -PREVIEW.width / 2;
 
     let status = 'Not played yet';
     if (locked) status = `Beat ${previous?.id ?? 'the last level'} first`;
-    else if (best) status = `Best: ${best.coins} of ${coinTotal(level)} coins`;
+    else if (best) status = `${best.coins} of ${coinTotal(level)} coins · ${best.score} pts`;
 
-    const frame = this.add.image(0, 0, TEX.lock);
-    const photo = this.add.image(0, -45, this.previewTexture(level));
+    const frame = this.add.image(0, 0, boxTexture(this, CARD.width, CARD.height, 'navy', 16));
+    const art = this.add.image(0, -CARD.height / 2 + 6 + ART.height / 2, this.artTexture(level));
+    const badge = this.add.image(0, 10, boxTexture(this, 70, 28, 'navy', 8));
+    const name = poster(this, 0, 46, level.name, 23, locked ? UI.muted : UI.cream);
+    const action = poster(
+      this,
+      0,
+      110,
+      locked ? 'LOCKED' : 'PLAY',
+      locked ? 19 : 25,
+      locked ? '#ffb3a6' : UI.cream,
+      locked ? UI.ink : UI.bark,
+    );
     const container = this.add.container(x, y, [
       frame,
-      photo,
-      label(this, left, 30, level.id, 15).setOrigin(0, 0.5),
-      display(this, left, 55, level.name, 23),
-      label(this, left, 86, status, 15).setOrigin(0, 0.5),
+      art,
+      badge,
+      label(this, 0, 9, level.id, 16),
+      name,
+      label(this, 0, 73, status, 14, { color: UI.muted }),
+      this.add.image(0, 112, boxTexture(this, 160, 42, locked ? 'stone' : 'gold', 11)),
+      action,
     ]);
     if (locked) {
-      photo.setTint(0x8d8499);
-      container.add(this.add.image(0, photo.y, TEX.lock).setScale(2));
+      art.setTint(0x6f86a3);
+      container.add(this.add.image(0, art.y + 12, TEX.lock).setScale(2.1));
     }
     container.setScale(scale).setSize(CARD.width, CARD.height);
     container.setInteractive({ useHandCursor: true });
@@ -130,61 +153,26 @@ export class LevelSelectScene extends Phaser.Scene {
       this.select(index);
       this.startSelected();
     });
-    this.cards.push({ level, container, frame, locked, tilt: TILTS[index % TILTS.length], y });
+    this.cards.push({ level, container, frame, badge, locked });
   }
 
-  /** A thumbnail drawn from the real map, so new levels get one for free. */
-  private previewTexture(level: LevelDef): string {
-    const key = `preview-${level.id}`;
-    const { width, height } = PREVIEW;
-    const theme = resolveTheme(level.theme);
-    const ground = GROUND[level.theme ?? 'meadow'] ?? GROUND.meadow!;
-    const colors = {
-      solid: ground.soil,
-      platform: 0xe8a35c,
-      oneway: 0xe8a35c,
-      spike: 0xffffff,
-      spring: 0xff5d4a,
-    };
+  /** Picks the picture from the level's contents, so new levels get one too. */
+  private artTexture(level: LevelDef): string {
+    const has = (type: string) => level.objects?.some((object) => object.type.startsWith(type));
+    let motif: LevelMotif = 'flag';
+    if (has('relay.core')) motif = 'bridge';
+    else if (has('checkpoint') || has('platform.phase')) motif = 'steps';
+    else if (has('npc')) motif = 'toolbox';
+    const theme: ThemeName = level.theme && level.theme in THEMES ? level.theme : 'meadow';
 
+    const key = `card-${theme}-${motif}`;
+    const { width, height } = ART;
     makeCanvas(this, key, width, height, (ctx) => {
-      ctx.fillStyle = css(theme.sky);
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = css(theme.hillFar);
-      ctx.beginPath();
-      ctx.ellipse(width * 0.7, height, width * 0.55, height * 0.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Show the middle of the map at full height; that is where the ideas are.
-      const size = Math.max(width / levelWidth(level), height / levelHeight(level));
-      const left = (width - levelWidth(level) * size) / 2;
-      const top = height - levelHeight(level) * size;
-      const block = (x: number, y: number, w: number, h: number, color: number) => {
-        ctx.fillStyle = css(color);
-        ctx.fillRect(left + x * size, top + y * size, w * size, h * size);
-      };
-
-      level.map.forEach((row, y) => {
-        [...row].forEach((char, x) => {
-          const kind = kindForChar(level, char);
-          if (!kind) return;
-          const tall = kind === 'solid' ? 1 : 0.5;
-          block(x, y + 1 - tall, 1.1, tall + 0.1, colors[kind]);
-          const above = kindForChar(level, level.map[y - 1]?.[x] ?? '.');
-          if (kind !== 'solid' || above === 'solid') return;
-          block(x, y, 1.1, 0.6, ground.turf);
-          block(x, y, 1.1, 0.25, INK);
-        });
-      });
-      for (const object of level.objects ?? []) {
-        if (object.type === 'coin') block(object.x + 0.2, object.y + 0.2, 0.6, 0.6, 0xffc92e);
-        if (object.type === 'platform.phase') {
-          block(object.x - 1, object.y + 0.2, 3, 0.6, object.phase === 'B' ? 0xff9a3d : 0x3fd0ff);
-        }
-      }
-      ctx.strokeStyle = css(INK);
-      ctx.lineWidth = 6;
-      ctx.strokeRect(0, 0, width, height);
+      chamfer(ctx, 0, 0, width, height + 20, 12);
+      ctx.clip();
+      paintLevelArt(ctx, width, height, theme, motif);
+      ctx.fillStyle = '#41708f';
+      ctx.fillRect(0, height - 3, width, 3);
     });
     return key;
   }
@@ -193,10 +181,9 @@ export class LevelSelectScene extends Phaser.Scene {
     if (this.cards.length === 0) return;
     this.selected = (index + this.cards.length) % this.cards.length;
     this.cards.forEach((card, i) => {
-      const active = i === this.selected;
-      const fill = active ? UI.yellow : card.locked ? UI.stone : UI.paper;
-      card.frame.setTexture(boxTexture(this, CARD.width, CARD.height, fill, active ? 10 : 5));
-      card.container.setAngle(active ? 0 : card.tilt).setY(card.y - (active ? 8 : 0));
+      const style = i === this.selected ? 'picked' : 'navy';
+      card.frame.setTexture(boxTexture(this, CARD.width + 8, CARD.height + 8, style, 18));
+      card.badge.setTexture(boxTexture(this, 70, 28, style, 8));
     });
     this.message.setText(HINT);
   }
@@ -207,7 +194,8 @@ export class LevelSelectScene extends Phaser.Scene {
 
     if (card.locked) {
       shake(this, 120, 0.004);
-      this.message.setText(`${card.level.name} is locked. ${HINT}`);
+      const before = this.cards[this.selected - 1]?.level.name ?? 'the last level';
+      this.message.setText(`Locked. Beat ${before} first`);
       return;
     }
 
