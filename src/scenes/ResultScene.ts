@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { PLAYER_SPEC, PORTRAIT_TEXTURE } from '@/content/player';
 import { INK } from '@/config/theme';
-import { AI_LEVEL_ID, directTip, localTip, reportRun } from '@/ai/director';
+import { outroLine } from '@/ai/companion';
+import { AI_LEVEL_ID, reportRun } from '@/ai/director';
 import { createMenuBackdrop } from '@/core/background';
 import { configureScreenCamera } from '@/core/rendering';
 import { coinTotal } from '@/data/legend';
@@ -111,16 +112,14 @@ export class ResultScene extends Phaser.Scene {
     ]);
   }
 
-  /** Bit reacts to the run: a stock tip at once, then a live one if AI answers. */
+  /** Bit's verdict on the run, written as part of the level's plan. */
   private createTip(): void {
     const { outcome, levelId, coins, lives } = this.result;
     const report = { outcome, level: getLevel(levelId)?.name ?? levelId, coins, lives };
     reportRun(report);
     this.add.image(372, 160, boxTexture(this, 560, 36, 'navy', 9));
-    const tip = label(this, 372, 159, `Bit: ${localTip()}`, 16);
-    void directTip(report).then((text) => {
-      if (text && tip.active) tip.setText(`Bit: ${text}`).setScale(Math.min(1, 530 / tip.width));
-    });
+    const tip = label(this, 372, 159, `Bit: ${outroLine(outcome)}`, 16);
+    tip.setScale(Math.min(1, 530 / tip.width));
   }
 
   private startNext(levelId: string): void {

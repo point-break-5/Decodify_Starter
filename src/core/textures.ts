@@ -23,6 +23,7 @@ export const TEX = {
   walker: 'walker',
   npc: 'npc',
   drone: 'drone',
+  bit: 'bit',
   coin: 'coin',
   goal: 'goal',
   spring: 'spring',
@@ -179,6 +180,31 @@ function drawGoal(ctx: Ctx): void {
   ctx.lineTo(18, 19);
   ctx.lineTo(24, 12);
   ctx.stroke();
+}
+
+/** Bit, the companion: a round floating robot with a propeller. */
+function drawBit(ctx: Ctx): void {
+  ctx.fillStyle = '#ffc21f';
+  rounded(ctx, 5, 2.5, 16, 2.6, 1.3);
+  ctx.fill();
+  ctx.fillStyle = '#4a5a6c';
+  ctx.fillRect(12, 4, 2, 4);
+  ctx.fillStyle = '#dff6ff';
+  circle(ctx, 13, 15, 8);
+  ctx.fill();
+  ctx.fillStyle = '#9fd0e6';
+  ctx.beginPath();
+  ctx.arc(13, 15, 8, 0.35, Math.PI - 0.35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#0f2233';
+  rounded(ctx, 8, 11, 12, 6.6, 3.2);
+  ctx.fill();
+  ctx.fillStyle = '#ffd451';
+  for (const x of [12, 16.6]) {
+    circle(ctx, x, 14.2, 1.5);
+    ctx.fill();
+  }
 }
 
 function drawNpc(ctx: Ctx): void {
@@ -435,6 +461,7 @@ export function createGameTextures(scene: Phaser.Scene): void {
   makeCanvas(scene, TEX.spike, 32, 32, drawSpike);
   makeCanvas(scene, TEX.spring, 32, 32, inked(32, 32, drawSpring));
   makeCanvas(scene, TEX.platform, 96, 24, drawPlatform);
+  makeCanvas(scene, TEX.bit, 26, 26, inked(26, 26, drawBit, 1.4));
   makeCanvas(scene, TEX.coin, 24, 24, inked(24, 24, drawCoin));
   makeCanvas(scene, TEX.goal, 32, 96, inked(32, 96, drawGoal));
   makeCanvas(scene, TEX.npc, 32, 32, inked(32, 32, drawNpc));

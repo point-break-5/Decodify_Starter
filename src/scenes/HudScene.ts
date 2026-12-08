@@ -71,7 +71,13 @@ export class HudScene extends Phaser.Scene {
 
     this.refreshStats();
 
+    let mission: Phaser.GameObjects.Container | undefined;
     this.unsubscribers.push(
+      bus.on('mission:changed', ({ text, done }) => {
+        mission?.destroy();
+        mission = sticker(this, 0, 76, text, { size: 14, style: done ? 'stone' : 'navy' });
+        mission.setX(14 + mission.width / 2);
+      }),
       bus.on('coins:changed', () => {
         this.refreshStats();
         this.pop(coin, HUD_ICON);

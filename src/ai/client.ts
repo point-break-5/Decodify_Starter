@@ -4,7 +4,8 @@
  * The default target is FreeLLMAPI (https://freellmapi.co) at
  * `http://localhost:3001/v1`, or any OpenAI-compatible endpoint set via
  * `.env.local`. Deployed builds use the function in `api/`, which holds the key.
- * `director.ts` is the only caller and always has an offline fallback.
+ * `director.ts` and `companion.ts` are the only callers, and both have an
+ * offline fallback.
  *
  * Rules for the optional AI track (see docs/AI.md):
  *   1. read the endpoint and key from env, never hardcode them;
@@ -12,12 +13,21 @@
  *   3. never await a model call inside the game loop.
  */
 
-/**
- * Deployed builds call our own function. On a local machine there is no default,
- * so the game makes no requests until VITE_AI_BASE_URL is set in `.env.local`.
- */
 const isLocal = /^(localhost|127\.|\[::1\]|$)/.test(globalThis.location?.hostname ?? '');
+
+/**
+ * Where requests go when `.env.local` does not say:
+ *   - deployed: our own function in `api/`, if it has a key, else the public model
+ *   - on localhost: nowhere, so the game and its tests stay silent
+ */
 const DEFAULT_BASE_URL = isLocal ? '' : '/api/v1';
+
+/** Keyless OpenAI-compatible model. It allows one reply per 45 s per player. */
+const PUBLIC_URL = 'https://text.pollinations.ai/openai';
+const PUBLIC_MODEL = 'openai';
+const PUBLIC_GAP_MS = 46_000;
+const usePublic = !env('VITE_AI_BASE_URL') && !isLocal;
+
 const DEFAULT_MODEL = 'auto';
 const REQUEST_TIMEOUT_MS = 25_000;
 
@@ -55,36 +65,57 @@ export function aiConfig(): AiConfig {
   };
 }
 
+let primaryDown = false;
+let publicReadyAt = 0;
+
+/** Milliseconds until the public model may be asked again, or null if unused. */
+export const publicWait = (): number | null =>
+  usePublic ? Math.max(0, publicReadyAt - performance.now()) : null;
+
 /**
- * Ask the gateway for plain text. Returns `null` for every failure (offline,
+ * Ask the model for plain text. Returns `null` for every failure (offline,
  * CORS, timeout, bad status, empty reply) so callers can fall back silently.
  */
 export async function ask(prompt: string, options: AskOptions = {}): Promise<string | null> {
   const { baseUrl, apiKey, model } = aiConfig();
-  if (!baseUrl) return null;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
   const messages: ChatMessage[] = [];
   if (options.system) messages.push({ role: 'system', content: options.system });
   messages.push({ role: 'user', content: prompt });
+  const body = { messages, temperature: options.temperature ?? 0.7 };
 
+  if (baseUrl && !primaryDown) {
+    const url = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+    const text = await send(url, { ...body, model }, apiKey);
+    if (text || !usePublic) return text;
+    primaryDown = true;
+  }
+  // Respect the public limit here instead of sending calls that will be refused.
+  if (!usePublic || performance.now() < publicReadyAt) return null;
+  publicReadyAt = performance.now() + PUBLIC_GAP_MS;
+  return send(PUBLIC_URL, { messages, model: PUBLIC_MODEL });
+}
+
+async function send(url: string, body: object, apiKey = ''): Promise<string | null> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
       },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: options.temperature ?? 0.7,
-      }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
-
-    if (!response.ok) return null;
+    if (!response.ok) {
+      // Overloaded: come back when the service says, not before.
+      const seconds = Number(response.headers.get('retry-after'));
+      if (url === PUBLIC_URL && seconds > 0) {
+        publicReadyAt = performance.now() + (seconds + 2) * 1000;
+      }
+      return null;
+    }
 
     const data = (await response.json()) as ChatCompletion;
     const text = data.choices?.[0]?.message?.content;

@@ -1,4 +1,4 @@
-import { ask, askJson, askLines } from './client';
+import { askJson } from './client';
 import type { LevelDef, SpawnSpec, ThemeName } from '../types';
 
 /**
@@ -10,7 +10,7 @@ import type { LevelDef, SpawnSpec, ThemeName } from '../types';
  */
 
 export const AI_LEVEL_ID = 'AI';
-const WAIT_MS = 9000;
+const WAIT_MS = 14_000;
 const GROUND = 15;
 const ROWS = 17;
 const ROOM_WIDTH = 10;
@@ -83,6 +83,7 @@ export interface RunReport {
 
 let lastRun: RunReport | undefined;
 export const reportRun = (report: RunReport): void => void (lastRun = report);
+export const lastReport = (): RunReport | undefined => lastRun;
 
 const isText = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.trim() !== '' && value.length <= max;
@@ -134,7 +135,7 @@ export function buildLevel(recipe: Recipe): LevelDef {
     Array<string>(width).fill(y >= GROUND ? '#' : '.'),
   );
   const objects: SpawnSpec[] = [
-    { type: 'npc.keeper', x: 5, y: 14, name: 'Bit', lines: recipe.lines },
+    { type: 'npc.keeper', x: 5, y: 14, name: 'Keeper', lines: recipe.lines },
     { type: 'goal', x: width - 5, y: 14 },
   ];
   recipe.rooms.forEach((name, i) => {
@@ -155,7 +156,7 @@ export function buildLevel(recipe: Recipe): LevelDef {
     theme: recipe.theme,
     playerStart: { x: 2, y: 13 },
     legend: { '#': 'solid', '=': 'platform', '^': 'spike', S: 'spring' },
-    hint: `Bit says: ${recipe.lines[0]}`,
+    hint: `Keeper: ${recipe.lines[0]}`,
     map: map.map((row) => row.join('')),
     objects,
   };
@@ -174,41 +175,11 @@ export async function directLevel(): Promise<{ level: LevelDef; byAi: boolean }>
       `Design a level for the platformer Decodify. ${history}
 If they got a game over, make it gentler; if they did well, make it harder.
 Rooms, easy to hard: rest, spring, gap, steps, walker, spikes, island, laser.
-Reply as {"name": string up to 22 characters, "theme": "meadow"|"dusk"|"cave", "rooms": 5 to 8 room names with no room twice in a row, "lines": 3 sentences of up to 12 words spoken by Bit, a witty robot guide, about these rooms}.
+Reply as {"name": string up to 22 characters, "theme": "meadow"|"dusk"|"cave", "rooms": 5 to 8 room names with no room twice in a row, "lines": 3 sentences of up to 12 words spoken by the Keeper, a witty robot guide, about these rooms}.
 Variety seed: ${Math.floor(Math.random() * 1e6)}`,
       isRecipe,
       { temperature: 1 },
     ),
   );
   return { level: buildLevel(recipe ?? localRecipe()), byAi: recipe !== null };
-}
-
-/** Fresh lines for a character, or null to keep the authored ones. */
-export async function directDialogue(name: string, level: string): Promise<string[] | null> {
-  const lines = await withDeadline(
-    askLines(
-      `You are ${name}, a friendly robot in "${level}", a level of the platformer Decodify with springs, walkers and a moving platform. Write three lines of at most 12 words each: a greeting, a useful tip, a joke. No quotes or numbering.`,
-    ),
-  );
-  const usable = lines?.filter((line) => line.length <= 110).slice(0, 3);
-  return usable && usable.length > 0 ? usable : null;
-}
-
-const TIPS = [
-  'Hold jump for height. Tap it for a short hop.',
-  'You can still jump just after leaving a ledge.',
-  'Emitters flash before a laser fires. Wait for dark.',
-  'Press S to drop through phase platforms.',
-];
-
-export const localTip = (): string => TIPS[Math.floor(Math.random() * TIPS.length)];
-
-/** One coaching line about the run that just ended, or null. */
-export async function directTip(report: RunReport): Promise<string | null> {
-  const tip = await withDeadline(
-    ask(
-      `You are Bit, a witty robot coach in the platformer Decodify. The player just had a ${report.outcome} on "${report.level}" with ${report.coins} coins. Controls: A/D move, Space jump (hold for height), S drops through platforms. Reply with one encouraging tip of at most 12 words. No quotes.`,
-    ),
-  );
-  return tip && tip.length <= 90 ? tip : null;
 }

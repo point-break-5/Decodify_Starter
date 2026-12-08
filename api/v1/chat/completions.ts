@@ -2,8 +2,8 @@
  * Vercel function that holds the AI key, so the browser never sees it.
  *
  * Set AI_API_KEY (plus AI_BASE_URL and AI_MODEL for a provider other than
- * Groq). Without a key it tries the project's own Vercel AI Gateway. Any
- * failure returns an error status, and the game uses its built-in director.
+ * Groq). Without a key, or on any failure, it returns an error status and the
+ * game moves on to the public model, then to its built-in plans.
  */
 const MAX_INPUT = 3000;
 
@@ -13,13 +13,9 @@ export async function POST(request: Request): Promise<Response> {
   if (request.headers.get('sec-fetch-site') !== 'same-origin') return fail(403, 'forbidden');
 
   const key = process.env.AI_API_KEY;
-  const token = key ?? request.headers.get('x-vercel-oidc-token');
-  if (!token) return fail(503, 'AI is not configured');
-  const baseUrl = key
-    ? (process.env.AI_BASE_URL ?? 'https://api.groq.com/openai/v1')
-    : 'https://ai-gateway.vercel.sh/v1';
-  const model =
-    process.env.AI_MODEL ?? (key ? 'llama-3.3-70b-versatile' : 'google/gemini-2.5-flash-lite');
+  if (!key) return fail(503, 'AI is not configured');
+  const baseUrl = process.env.AI_BASE_URL ?? 'https://api.groq.com/openai/v1';
+  const model = process.env.AI_MODEL ?? 'llama-3.3-70b-versatile';
 
   try {
     const { messages, temperature } = (await request.json()) as {
@@ -31,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     const reply = await fetch(`${baseUrl.replace(/\/+$/, '')}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
         messages,

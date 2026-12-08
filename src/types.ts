@@ -75,6 +75,7 @@ export interface GroundPalette {
 /** Payloads for the global event bus. Add your own events here. */
 export interface GameEvents {
   'cores:changed': { collected: number; total: number };
+  'mission:changed': { text: string; done: boolean };
   'coins:changed': { coins: number };
   'lives:changed': { lives: number };
   'score:changed': { score: number };

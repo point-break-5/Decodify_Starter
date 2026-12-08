@@ -24,7 +24,9 @@ import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
 import { UI, onPress, poster, bindMute, playCue } from '@/ui/kit';
-import { AI_LEVEL_ID, directDialogue } from '@/ai/director';
+import { enterLevel, isStuck, missionText, type Power } from '@/ai/companion';
+import { AI_LEVEL_ID } from '@/ai/director';
+import { Companion } from '@/entities/Companion';
 import { TuningPanel } from '@/ui/TuningPanel';
 import type { LevelDef, RunResult } from '@/types';
 
@@ -57,6 +59,7 @@ interface CheckpointProgress {
   levelCoins: number;
   score: number;
   collectedCoins: ReadonlySet<number>;
+  missionDone: boolean;
 }
 
 /**
@@ -82,6 +85,18 @@ export class GameScene extends Phaser.Scene {
   private dropUntil = 0;
   private streak = 0;
   private lastCoinAt = -1000;
+  private bit!: Companion;
+  private visit!: ReturnType<typeof enterLevel>;
+  private aura!: Phaser.GameObjects.Arc;
+  private missionDone = false;
+  private stomps = 0;
+  private bestStreak = 0;
+  private shielded = false;
+  /** Grace period after a shield breaks. */
+  private safeUntil = 0;
+  private power?: Power;
+  private powerUntil = 0;
+  private nextHelpAt = 0;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
   private platformPrev = new Map<MovingPlatform, { x: number; y: number }>();
@@ -104,6 +119,14 @@ export class GameScene extends Phaser.Scene {
     this.dropUntil = 0;
     this.streak = 0;
     this.lastCoinAt = -1000;
+    this.missionDone = data.checkpoint?.missionDone ?? false;
+    this.stomps = 0;
+    this.bestStreak = 0;
+    this.shielded = false;
+    this.safeUntil = 0;
+    this.power = undefined;
+    this.powerUntil = 0;
+    this.nextHelpAt = 0;
     this.checkpoint = data.checkpoint;
     this.phase = this.checkpoint?.phase ?? 'A';
     this.platformPrev.clear();
@@ -168,7 +191,7 @@ export class GameScene extends Phaser.Scene {
 
     this.bindKeys();
     bindMute(this);
-    this.refreshDialogue();
+    this.setupBit();
 
     // Losing focus drops held keys, so pause rather than leave the hero exposed.
     const pauseOnBlur = () => this.pauseGame();
@@ -194,6 +217,7 @@ export class GameScene extends Phaser.Scene {
     this.player.update(time, delta);
     this.carryRiders();
     this.leadCamera(delta);
+    this.updateBit(time, delta);
 
     if (this.player.y > this.level.heightPx + 48) this.killPlayer();
   }
@@ -268,7 +292,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.player, this.groups.hazards, () => {
-      this.killPlayer();
+      if (!this.blockHit()) this.killPlayer();
     });
 
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) => {
@@ -303,6 +327,7 @@ export class GameScene extends Phaser.Scene {
       // Not while dying: that would dodge game over on the last life.
       if (!this.finished && !this.dying) this.scene.restart({ levelId: this.levelDef.id });
     });
+    onPress(this, ['E'], () => this.callBit());
     onPress(this, ['BACKTICK'], () => {
       // The HUD is not zoomed, so the panel always fits the screen there.
       this.tuning ??= new TuningPanel(this.scene.get(SCENES.HUD));
@@ -327,6 +352,7 @@ export class GameScene extends Phaser.Scene {
       levelCoins: gameState.levelCoins,
       score: gameState.score,
       collectedCoins: new Set(this.collectedCoins),
+      missionDone: this.missionDone,
     };
     marker.activate();
     bus.emit('toast', { text: 'Checkpoint active' });
@@ -350,6 +376,8 @@ export class GameScene extends Phaser.Scene {
     this.lastCoinAt = this.time.now;
     playCue(this, 'coin', 0.3, 1 + this.streak * 0.07);
     if (this.streak >= 2) this.floatText(coin.x, coin.y - 14, `x${this.streak + 1}`);
+    this.bestStreak = Math.max(this.bestStreak, this.streak + 1);
+    this.refreshMission();
   }
 
   private handleEnemy(enemy: Enemy): void {
@@ -366,6 +394,8 @@ export class GameScene extends Phaser.Scene {
       this.floatText(enemy.x, enemy.y - 14, `+${enemy.points}`);
       shake(this, 70, 0.0035);
       playCue(this, 'stomp', 0.5);
+      this.stomps += 1;
+      this.refreshMission();
       return;
     }
 
@@ -373,7 +403,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   private hurtPlayer(fromX: number): boolean {
-    if (this.finished || this.dying || !this.player.hurt(fromX, this.time.now)) return false;
+    if (this.finished || this.dying || this.player.isInvulnerable(this.time.now)) return false;
+    if (this.blockHit()) return true;
+    if (!this.player.hurt(fromX, this.time.now)) return false;
     this.burst(this.player.x, this.player.y, 0xff6b6b, 5);
     playCue(this, 'hurt');
     if (!gameState.loseLife()) this.startDeath(false);
@@ -393,6 +425,7 @@ export class GameScene extends Phaser.Scene {
 
   private killPlayer(): void {
     if (this.dying || this.finished) return;
+    this.visit.deaths.push(this.player.x);
     this.startDeath(gameState.loseLife());
   }
 
@@ -408,14 +441,102 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** Ask for new lines in the background. The authored ones stay if it fails. */
-  private refreshDialogue(): void {
-    if (this.levelDef.id === AI_LEVEL_ID) return;
-    const npc = this.groups.npcs.getChildren()[0] as Npc | undefined;
-    if (!npc) return;
-    void directDialogue(npc.npcName, this.levelDef.name).then((lines) => {
-      if (lines && npc.active) npc.setLines(lines);
+  /* --------------------------------------------------------------- Bit */
+
+  /** Bit starts on a local plan and switches when the model's plan arrives. */
+  private setupBit(): void {
+    this.bit = new Companion(this, this.player);
+    this.bit.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.callBit());
+    this.aura = this.add
+      .circle(this.player.x, this.player.y, 24, 0x6fe9ff, 0.18)
+      .setStrokeStyle(2, 0xbff6ff)
+      .setDepth(DEPTH.effects)
+      .setVisible(false);
+
+    const def = this.levelDef;
+    this.visit = enterLevel(def, () => {
+      if (this.levelDef !== def || !this.scene.isActive() || this.finished || this.dying) return;
+      this.applyPlan();
     });
+    const { deaths } = this.visit;
+    this.time.delayedCall(900, () => {
+      this.applyPlan(deaths.length === 0);
+      // Dying twice in one spot brings help without being asked.
+      if (isStuck(deaths)) this.callBit();
+    });
+  }
+
+  private applyPlan(greet = true): void {
+    const { plan, live } = this.visit;
+    if (greet) this.bit.say(plan.hello);
+    this.refreshMission();
+    if (!live || plan.keeper.length === 0 || this.levelDef.id === AI_LEVEL_ID) return;
+    const npc = this.groups.npcs.getChildren()[0] as Npc | undefined;
+    npc?.setLines(plan.keeper);
+  }
+
+  private refreshMission(): void {
+    const { plan, live } = this.visit;
+    const { kind, count } = plan.mission;
+    const value = { coins: gameState.levelCoins, stomps: this.stomps, streak: this.bestStreak }[kind];
+    if (!this.missionDone && value >= count) {
+      this.missionDone = true;
+      gameState.addScore(200);
+      this.bit.say('Mission complete! 200 points.');
+      playCue(this, 'win', 0.3);
+    }
+    const title = live ? 'AI mission' : 'Mission';
+    bus.emit('mission:changed', {
+      text: this.missionDone ? `${title} complete +200` : `${title}: ${missionText(plan.mission, value)}`,
+      done: this.missionDone,
+    });
+  }
+
+  /** Bit hands over the planned power. It recharges for 25 seconds. */
+  private callBit(): void {
+    if (this.finished || this.dying) return;
+    const wait = Math.ceil((this.nextHelpAt - this.time.now) / 1000);
+    if (wait > 0) {
+      this.bit.say(`Recharging. ${wait} seconds.`);
+      return;
+    }
+    const { power, rescue } = this.visit.plan;
+    this.nextHelpAt = this.time.now + 25_000;
+    if (power === 'shield') this.shielded = true;
+    else {
+      this.power = power;
+      this.powerUntil = this.time.now + 12_000;
+    }
+    this.bit.say(rescue);
+    this.burst(this.player.x, this.player.y, 0x6fe9ff, 12);
+    playCue(this, 'coin', 0.4, 0.7);
+  }
+
+  private updateBit(time: number, delta: number): void {
+    this.bit.follow(time, delta);
+    this.aura.setPosition(this.player.x, this.player.y).setVisible(this.shielded);
+    if (time > this.powerUntil) return;
+    if (this.power === 'glide' && input.jumpHeld && this.player.body.velocity.y > 130) {
+      this.player.body.setVelocityY(130);
+    }
+    if (this.power === 'magnet') {
+      for (const child of [...this.groups.coins.getChildren()]) {
+        const coin = child as Coin;
+        if (Phaser.Math.Distance.BetweenPoints(coin, this.player) < 120) this.handleCoin(coin);
+      }
+    }
+  }
+
+  /** Spend the shield on this hit. Also true during the moment after it breaks. */
+  private blockHit(): boolean {
+    if (this.time.now < this.safeUntil) return true;
+    if (!this.shielded || this.finished || this.dying) return false;
+    this.shielded = false;
+    this.safeUntil = this.time.now + 1400;
+    this.player.bounce();
+    this.burst(this.player.x, this.player.y, 0x6fe9ff, 16);
+    playCue(this, 'stomp', 0.5, 1.4);
+    return true;
   }
 
   private completeLevel(): void {
@@ -453,6 +574,7 @@ export class GameScene extends Phaser.Scene {
   private finishRun(outcome: RunResult['outcome']): void {
     if (this.finished && outcome === 'gameover') return;
     this.finished = true;
+    this.visit.over = true;
 
     const result: RunResult = {
       outcome,
